@@ -1,0 +1,240 @@
+/* src/pages/MapPage.css */
+
+/* --- Main Layout Container Wrapper --- */
+.layout-map-view-frame {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--color-bg-light, #f9fafb);
+}
+
+.map-page-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  width: 100vw;
+  height: calc(100vh - var(--header-height, 70px));
+}
+
+.flex-center-spinner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 80vh;
+  width: 100%;
+}
+
+/* --- Sidebar Container Base Styles (Desktop) --- */
+.map-sidebar {
+  width: 320px;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  gap: 20px;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.sidebar-text-header {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.map-sidebar-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  color: #111827;
+}
+
+.map-sidebar-subtitle {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0 0 15px 0;
+  line-height: 1.4;
+}
+
+.total-plots-badge {
+  padding: 8px 12px;
+  background: #f3f4f6;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  width: 100%;
+}
+
+.sidebar-divider {
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+  margin: 0;
+}
+
+.filter-block {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.filter-group-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 12px 0;
+}
+
+/* --- Aligned Checkbox Matrix System --- */
+.responsive-filter-group-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.checkbox-filter-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+  color: #374151;
+  width: 100%;
+  text-align: left;
+}
+
+.checkbox-input-node {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-severe { background-color: #dc2626; }
+.dot-moderate { background-color: #d97706; }
+.dot-minor { background-color: #16a34a; }
+
+.checkbox-text-string {
+  text-transform: capitalize;
+  line-height: 1;
+}
+
+.reset-filters-btn {
+  width: 100%;
+  padding: 10px 16px;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #4b5563;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: auto;
+  transition: background-color 0.15s ease;
+}
+
+.reset-filters-btn:hover {
+  background-color: #e5e7eb;
+}
+
+/* --- Main Map Area (Desktop) --- */
+.map-viewport-area {
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  background: #e5e7eb;
+}
+
+/* ==========================================================================
+   📱 MOBILE & TABLET STYLING OVERHAUL (FIXES SIDEBAR AND ENCLOSES MAP)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .map-page-body {
+    flex-direction: column !important;
+    overflow-y: auto;
+    height: auto;
+  }
+
+  .map-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    align-items: center; /* Centers block headings globally */
+  }
+
+  .sidebar-text-header {
+    align-items: center;
+    text-align: center;
+    max-width: 480px;
+  }
+
+  .filter-block {
+    max-width: 290px; /* Limits card box width boundaries to group text clean */
+    margin: 0 auto;
+  }
+
+  .filter-group-heading {
+    text-align: left;
+    padding-left: 2px;
+  }
+
+  /* RE-ALIGNED CHECKBOX MATRIX: Forces left alignment baseline */
+  .responsive-filter-group-container {
+    align-items: flex-start; 
+    width: 100%;
+  }
+
+  .checkbox-filter-label {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .reset-filters-btn {
+    margin-top: 8px;
+    max-width: 290px;
+  }
+
+  /* CLOSED ENCLOSURE WRAPPER: Centers map inside a satisfying card layout */
+  .map-viewport-area {
+    height: 55vh !important;
+    width: calc(100% - 32px) !important; /* Insets margins fluidly away from screen borders */
+    max-width: 680px;
+    margin: 20px auto !important; /* Applies clean spacing buffer bounds padding */
+    border-radius: 8px !important; 
+    overflow: hidden !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    flex: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .map-viewport-area {
+    height: 45vh !important;
+    width: calc(100% - 24px) !important;
+    margin: 16px auto !important;
+  }
+  
+  .map-sidebar {
+    padding: 20px 12px;
+  }
+}

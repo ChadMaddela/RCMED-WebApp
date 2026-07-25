@@ -1,0 +1,82 @@
+/* src/components/common/ConfirmModal.css */
+
+.confirm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 1rem;
+}
+
+.confirm-modal-box {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 1.75rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.confirm-modal-title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #111827;
+  font-weight: 700;
+}
+
+.confirm-modal-message {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.confirm-modal-cancel-btn {
+  background: transparent;
+  border: 1px solid #d1d5db;
+  color: #475569;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.confirm-modal-cancel-btn:hover:not(:disabled) { background: #f1f5f9; }
+.confirm-modal-cancel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.confirm-modal-confirm-btn {
+  background: #7a0010;
+  border: none;
+  color: #ffffff;
+  padding: 0.6rem 1.3rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9rem;
+  min-width: 90px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.confirm-modal-confirm-btn:hover:not(:disabled) { background: #5c000c; }
+.confirm-modal-confirm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.confirm-modal-confirm-btn.is-danger {
+  background: #dc2626;
+}
+.confirm-modal-confirm-btn.is-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}

@@ -1,0 +1,268 @@
+/* src/components/admin/AccountTable.css */
+
+.account-table-placeholder {
+  padding: var(--spacing-xl);
+  background-color: var(--color-bg-light);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--color-text-medium);
+}
+
+/* Account Table Styles */
+.accounts-table-wrapper {
+  background-color: var(--color-bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-small);
+  overflow-x: auto;
+}
+
+.accounts-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.accounts-data-table thead {
+  background-color: var(--color-bg-light);
+}
+
+.accounts-data-table th {
+  padding: var(--spacing-md);
+  text-align: left;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-dark);
+  border-bottom: 2px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.accounts-data-table td {
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.accounts-data-table tbody tr {
+  transition: background-color var(--transition-fast);
+}
+
+.accounts-data-table tbody tr:hover {
+  background-color: var(--color-bg-light);
+}
+
+.accounts-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Account Name Cell with Avatar */
+.table-account-name-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.table-account-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-round);
+  background: linear-gradient(135deg, var(--color-primary-medium), var(--color-primary-dark));
+  color: var(--color-text-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  flex-shrink: 0;
+}
+
+.table-account-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-dark);
+}
+
+/* Role and Status Badges */
+.table-role-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table-role-admin {
+  background-color: #e3f2fd;
+  color: #1976d2;
+  border: 1px solid #bbdefb;
+}
+
+.table-role-user {
+  background-color: #f3e5f5;
+  color: #7b1fa2;
+  border: 1px solid #e1bee7;
+}
+
+.table-status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table-status-active {
+  background-color: #e8f5e9;
+  color: var(--color-success);
+  border: 1px solid #c8e6c9;
+}
+
+.table-status-inactive {
+  background-color: #ffebee;
+  color: var(--color-danger);
+  border: 1px solid #ffcdd2;
+}
+
+.table-status-pending {
+  background-color: #fff4e5;
+  color: var(--color-warning);
+  border: 1px solid #ffe0b2;
+}
+
+/* Action Buttons in Table */
+.table-action-buttons {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.table-action-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+  line-height: 1;
+}
+
+.table-action-btn:hover {
+  transform: scale(1.15);
+}
+
+.table-action-edit {
+  color: #1976d2;
+}
+
+.table-action-edit:hover {
+  background-color: #e3f2fd;
+}
+
+.table-action-delete {
+  color: var(--color-danger);
+}
+
+.table-action-delete:hover {
+  background-color: #ffebee;
+}
+
+.table-action-view {
+  color: var(--color-info);
+}
+
+.table-action-view:hover {
+  background-color: #e1f5fe;
+}
+
+/* Empty State */
+.table-empty-state {
+  padding: var(--spacing-xxl);
+  text-align: center;
+  color: var(--color-text-medium);
+}
+
+.table-empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--spacing-md);
+  opacity: 0.5;
+}
+
+.table-empty-message {
+  font-size: var(--font-size-md);
+  margin-bottom: var(--spacing-sm);
+}
+
+.table-empty-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+}
+
+/* Responsive Table */
+@media (max-width: 1024px) {
+  .accounts-data-table {
+    font-size: var(--font-size-xs);
+  }
+
+  .accounts-data-table th,
+  .accounts-data-table td {
+    padding: var(--spacing-sm);
+  }
+
+  .table-account-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: var(--font-size-sm);
+  }
+}
+
+@media (max-width: 768px) {
+  .accounts-table-wrapper {
+    padding: var(--spacing-md);
+  }
+
+  /* Stack table cells vertically on mobile */
+  .accounts-data-table thead {
+    display: none;
+  }
+
+  .accounts-data-table,
+  .accounts-data-table tbody,
+  .accounts-data-table tr,
+  .accounts-data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .accounts-data-table tr {
+    margin-bottom: var(--spacing-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--spacing-md);
+  }
+
+  .accounts-data-table td {
+    border: none;
+    padding: var(--spacing-sm) 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .accounts-data-table td::before {
+    content: attr(data-label);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-medium);
+    margin-right: var(--spacing-md);
+  }
+
+  .table-account-name-cell {
+    justify-content: flex-start;
+  }
+
+  .table-action-buttons {
+    justify-content: flex-end;
+  }
+}

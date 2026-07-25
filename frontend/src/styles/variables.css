@@ -1,0 +1,82 @@
+:root {
+  /* Primary Colors */
+  --color-primary-dark: #8B1538;
+  --color-primary-medium: #A01C3A;
+  --color-primary-light: #C92A4D;
+  
+  /* Secondary Colors */
+  --color-secondary-yellow: #F4C430;
+  --color-secondary-orange: #FF8C42;
+  
+  /* Background Colors */
+  --color-bg-dark: #1A1A1A;
+  --color-bg-medium: #2D2D2D;
+  --color-bg-light: #F5F5F5;
+  --color-bg-white: #FFFFFF;
+  
+  /* Text Colors */
+  --color-text-dark: #2D2D2D;
+  --color-text-medium: #666666;
+  --color-text-light: #999999;
+  --color-text-white: #FFFFFF;
+  
+  /* Status Colors */
+  --color-success: #28A745;
+  --color-warning: #FFC107;
+  --color-danger: #DC3545;
+  --color-info: #17A2B8;
+  
+  /* Severity Colors (for road damage) */
+  --color-severity-minor: #28A745;
+  --color-severity-moderate: #FFC107;
+  --color-severity-severe: #DC3545;
+  
+  /* Border and Shadow */
+  --color-border: #DDDDDD;
+  --color-border-dark: #999999;
+  --shadow-small: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-medium: 0 4px 8px rgba(0, 0, 0, 0.15);
+  --shadow-large: 0 8px 16px rgba(0, 0, 0, 0.2);
+  
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-xxl: 48px;
+  
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-round: 50%;
+  
+  /* Font Sizes */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --font-size-xxl: 32px;
+  
+  /* Font Weights */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow: 0.5s ease;
+  
+  /* Z-index layers */
+  --z-index-dropdown: 1000;
+  --z-index-modal: 2000;
+  --z-index-tooltip: 3000;
+  
+  /* Layout */
+  --header-height: 70px;
+  --sidebar-width: 250px;
+  --max-content-width: 1400px;
+}

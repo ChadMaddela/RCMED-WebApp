@@ -1,0 +1,112 @@
+/* src/components/map/DamageDetailPanel.css */
+
+.damage-detail-panel {
+  background-color: var(--color-bg-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-medium);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.detail-panel-empty {
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--color-text-medium);
+}
+
+.detail-panel-header {
+  padding: var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-panel-header h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-dark);
+}
+
+.close-button {
+  background: none;
+  border: none;
+  font-size: var(--font-size-xl);
+  cursor: pointer;
+  color: var(--color-text-medium);
+  padding: var(--spacing-xs);
+  line-height: 1;
+}
+
+.close-button:hover {
+  color: var(--color-text-dark);
+}
+
+.detail-panel-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.detail-image-container {
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.detail-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.detail-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.info-row-full {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.info-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-medium);
+}
+
+.info-value {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-dark);
+  text-align: right;
+}
+
+.info-description {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-dark);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.detail-actions {
+  margin-top: auto;
+  padding-top: var(--spacing-md);
+}

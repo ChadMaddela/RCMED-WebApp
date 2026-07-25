@@ -1,0 +1,423 @@
+/* src/pages/ReportsPage.css */
+
+.reports-view-container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px 0;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: #4b5563;
+  margin: 0 0 25px 0;
+  line-height: 1.5;
+}
+
+.reports-section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 16px 0;
+  border-left: 4px solid #7a0010;
+  padding-left: 10px;
+}
+
+.text-field-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 15px;
+}
+
+/* ==========================================================================
+   📱 GRID LAYOUT REFACTORING LAYER (RESOLVES SCREENSHOT 5 CRUSHING)
+   ========================================================================== */
+.optimized-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* Clean 2x2 grid layout on wider viewports */
+  gap: 20px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.filter-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.date-filter-group-full,
+.filter-group-full-width {
+  grid-column: 1 / -1;
+}
+
+.fluid-date-inputs-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.date-input-node {
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+
+.full-width-input,
+.full-width-select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #ffffff;
+}
+
+.fluid-format-options-container {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.format-option-item {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 8px;
+}
+
+.radio-dot-node {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.radio-label-string {
+  font-size: 14px;
+  color: #374151;
+}
+
+.generate-submit-btn-row {
+  margin: 24px 0;
+  width: 100%;
+}
+
+.generate-btn-hint {
+  margin: 8px 0 0 0;
+  font-size: 13px;
+  color: #9ca3af;
+  text-align: center;
+}
+
+.report-preview-box {
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 6px;
+  border: 1px dashed #d1d5db;
+}
+
+.preview-placeholder-text {
+  margin: 0;
+  color: #6b7280;
+  text-align: center;
+  font-size: 14px;
+}
+
+.preview-success-title {
+  color: #16a34a;
+  margin: 0 0 6px 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.preview-meta-line {
+  margin: 3px 0 0 0;
+  font-size: 14px;
+  color: #374151;
+}
+
+.status-badge-inline-text {
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #0284c7;
+}
+
+.export-history-list-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spinner-center-pad {
+  text-align: center;
+  padding: 20px;
+}
+
+.empty-history-text {
+  padding: 24px;
+  color: #6b7280;
+  text-align: center;
+  margin: 0;
+  background: #f9fafb;
+  border-radius: 6px;
+}
+
+.export-history-row-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  align-items: center;
+  gap: 16px;
+}
+
+.export-item-meta-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.export-file-title-string {
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.export-file-timestamp-string {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.report-view-btn {
+  border: 1px solid #7a0010;
+  background: transparent;
+  color: #7a0010;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.report-view-btn:hover {
+  background-color: #7a0010;
+  color: #ffffff;
+}
+
+.report-download-anchor-btn {
+  border: none;
+  background: #7a0010;
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-block;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.report-download-anchor-btn:hover {
+  background-color: #5c000c;
+}
+
+.report-processing-badge-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #d97706;
+  background: #fef3c7;
+  padding: 4px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.export-item-action-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.report-delete-text-btn {
+  background: transparent;
+  border: 1px solid #fca5a5;
+  color: #dc2626;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.report-delete-text-btn:hover:not(:disabled) {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.report-delete-text-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   DOWNLOAD CONFIRMATION MODAL
+   ========================================================================== */
+.dl-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.dl-modal-box {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 1.75rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dl-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #111827;
+  font-weight: 700;
+}
+
+.dl-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dl-modal-line {
+  margin: 0;
+  font-size: 14px;
+  color: #374151;
+}
+
+.dl-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.btn-modal-cancel {
+  background: transparent;
+  border: 1px solid #d1d5db;
+  color: #475569;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.btn-modal-cancel:hover {
+  background: #f1f5f9;
+}
+
+.btn-modal-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   📱 BREAKPOINTS (OPTIMIZES FORM ROW SPACINGS COMPLETELY)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .optimized-filters-grid {
+    grid-template-columns: 1fr; /* Drop cleanly down to single-column card flows */
+    gap: 16px;
+  }
+  
+  .reports-section {
+    padding: 16px; /* Trim inner wall card paddings slightly on mobile devices */
+    margin-bottom: 16px;
+  }
+  
+  .fluid-date-inputs-wrapper {
+    flex-direction: column; /* Stack input date nodes vertically */
+    align-items: flex-start;
+    gap: 6px;
+  }
+  
+  .date-input-node {
+    width: 100%;
+  }
+
+  .export-history-row-item {
+    flex-direction: column; /* Split data details from active actions row links */
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+  }
+  
+  .export-item-action-trigger {
+    width: 100%;
+  }
+  
+  .report-view-btn,
+  .report-download-anchor-btn {
+    flex: 1;
+    text-align: center; /* Make buttons comfortable tap-targets on mobile interfaces */
+    padding: 10px;
+  }
+}

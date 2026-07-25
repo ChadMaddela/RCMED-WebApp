@@ -1,0 +1,240 @@
+/* src/pages/RegisterPage.css */
+
+.register-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary-medium) 100%);
+}
+
+.register-container {
+  display: flex;
+  width: 100%;
+  max-width: 1000px;
+  min-height: 650px;
+  background-color: var(--color-bg-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-large);
+  overflow: hidden;
+  margin: var(--spacing-lg);
+}
+
+/* Left Side - Branding Content */
+.register-branding {
+  flex: 1;
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary-medium) 100%);
+  color: var(--color-text-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl);
+}
+
+.branding-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.brand-logo {
+  line-height: 0;
+  margin-bottom: 4px;
+}
+
+.brand-logo img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.brand-subtitle {
+  font-size: var(--font-size-md);
+  margin-top: 0;
+  margin-bottom: var(--spacing-xl);
+  opacity: 0.9;
+  max-width: 300px;
+}
+
+/* Right Side - Interactive Inputs Section */
+.register-form-section {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl);
+}
+
+.register-form-container {
+  width: 100%;
+  max-width: 400px;
+}
+
+.form-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-dark);
+  margin-top: 0;
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Form Styles */
+.register-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.form-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-dark);
+}
+
+.form-input {
+  width: 100%;
+  padding: var(--spacing-md);
+  font-size: var(--font-size-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast);
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--color-primary-medium);
+}
+
+.form-input:disabled {
+  background-color: var(--color-bg-light);
+  cursor: not-allowed;
+}
+
+.input-error {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2;
+}
+
+/* Controlled Field Error Overlays */
+.field-error {
+  display: block;
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* Password Visibility Button Framework */
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-field {
+  padding-right: 44px !important;
+}
+
+.password-toggle-btn {
+  color: var(--color-text-light);
+  font-size: 16px;
+  transition: color var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.password-toggle-btn:hover {
+  color: var(--color-text-dark);
+}
+
+/* ==========================================================================
+   Refactored Password Strength UI Components (Fixes Box Overlap Bug)
+   ========================================================================== */
+.password-strength-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.strength-bar-track {
+  width: 120px;
+  height: 6px;
+  background-color: #e5e7eb;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0; /* Prevents track bar element sizing from compressing */
+}
+
+.strength-bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  transition: width 0.3s ease-in-out, background-color 0.15s ease;
+}
+
+/* Standardized UI metric color classes */
+.strength-bar-fill.strength-weak {
+  width: 33.33%;
+  background-color: #dc2626;
+}
+
+.strength-bar-fill.strength-medium {
+  width: 66.66%;
+  background-color: #d97706;
+}
+
+.strength-bar-fill.strength-strong {
+  width: 100%;
+  background-color: #16a34a;
+}
+
+.strength-label-text {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.strength-label-text.strength-weak { color: #dc2626; }
+.strength-label-text.strength-medium { color: #d97706; }
+.strength-label-text.strength-strong { color: #16a34a; }
+
+/* Consolidation Footer Block Elements */
+.form-submit-container {
+  margin-top: var(--spacing-md);
+}
+
+.login-link-inline:hover {
+  text-decoration: underline;
+  color: var(--color-primary-dark) !important;
+}
+
+/* Fluid Breakpoint Constraints for Responsive Engineering Viewports */
+@media (max-width: 768px) {
+  .register-container {
+    flex-direction: column;
+    margin: 0;
+    border-radius: 0;
+    min-height: 100vh;
+  }
+
+  .register-branding {
+    padding: var(--spacing-lg);
+  }
+
+  .form-row-split {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .register-form-section {
+    padding: var(--spacing-lg);
+  }
+}

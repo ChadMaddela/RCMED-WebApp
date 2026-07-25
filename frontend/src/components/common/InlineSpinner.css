@@ -1,0 +1,16 @@
+/* src/components/common/InlineSpinner.css */
+
+.inline-spinner {
+  display: inline-block;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: inline-spin 0.7s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes inline-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

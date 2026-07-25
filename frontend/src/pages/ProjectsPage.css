@@ -1,0 +1,245 @@
+/* src/pages/ProjectsPage.css */
+
+.projects-workspace-layout {
+  min-height: 100vh;
+  background-color: #f8f9fa;
+}
+
+.projects-container-view {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.projects-header-deck {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e9ecef;
+  padding-bottom: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.deck-title-block h1 {
+  font-size: 2.25rem;
+  color: #1e293b;
+  margin: 0;
+  font-weight: 700;
+}
+
+.banner-alert {
+  padding: 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  margin-bottom: 1.5rem;
+}
+.banner-alert.error-banner { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.banner-alert.success-banner { background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+
+.projects-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 2rem;
+}
+
+.project-summary-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.project-summary-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+}
+
+.card-media-canvas {
+  height: 200px;
+  background-color: #f1f5f9;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.project-thumbnail-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fallback-folder-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.yellow-folder-glyph {
+  font-size: 5rem;
+}
+
+.card-body-metadata {
+  padding: 1.5rem;
+  flex-grow: 1;
+}
+
+.project-title-label {
+  font-size: 1.5rem;
+  color: #0f172a;
+  margin: 0 0 1rem 0;
+  font-weight: 600;
+}
+
+.metadata-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.925rem;
+  color: #475569;
+  margin: 0 0 0.75rem 0;
+  line-height: 1.4;
+}
+
+.icon-marker {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.user-email-anchor {
+  color: #6366f1;
+  text-decoration: underline;
+  word-break: break-all;
+  font-weight: 500;
+}
+
+.card-footer-actions {
+  padding: 0 1.5rem 1.5rem 1.5rem;
+  background: #ffffff;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.btn-open-project-link {
+  flex: 1;
+  background: transparent;
+  border: 1px solid #6366f1;
+  color: #6366f1;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-open-project-link:hover {
+  background: #6366f1;
+  color: #ffffff;
+}
+
+.btn-delete-project-card {
+  background: transparent;
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-delete-project-card:hover:not(:disabled) {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.btn-delete-project-card:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.modal-backdrop-shield {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-card-surface-panel {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2rem;
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+}
+
+.modal-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.modal-title-row h2 {
+  font-size: 1.75rem;
+  color: #0f172a;
+  margin: 0;
+}
+
+.modal-subtitle-text {
+  color: #64748b;
+  margin: 0 0 1.5rem 0;
+  font-size: 0.95rem;
+}
+
+.modal-close-dismiss-x {
+  background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: #94a3b8;
+}
+
+.form-row-split-inputs {
+  display: flex;
+  gap: 1rem;
+}
+
+.flex-1 { flex: 1; }
+
+.modal-map-containment-frame {
+  margin: 1rem 0;
+  height: 450px; /* explicit height so MapContainer's percentage-based inner layers can resolve -- without this the ArcGIS view div collapses to 0px and renders blank */
+}
+
+.map-embed-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #334155;
+}
+
+.modal-action-buttons-row-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.btn-cancel-modal {
+  background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 0.5rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600;
+}

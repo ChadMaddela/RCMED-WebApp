@@ -1,0 +1,15 @@
+.leaflet-tooltip {
+  background: white !important;
+  border: none !important;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
+  border-radius: 8px !important;
+  padding: 10px !important;
+}
+
+.map-hover-preview strong {
+  color: var(--color-text-dark);
+}
+
+.map-hover-preview p {
+  color: var(--color-text-medium);
+}

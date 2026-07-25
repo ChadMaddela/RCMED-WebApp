@@ -1,0 +1,107 @@
+/* src/components/layout/Sidebar.css */
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: var(--header-height);
+  width: var(--sidebar-width);
+  height: calc(100vh - var(--header-height));
+  background-color: var(--color-bg-white);
+  box-shadow: var(--shadow-medium);
+  transform: translateX(-100%);
+  transition: transform var(--transition-normal);
+  z-index: 99;
+  overflow-y: auto;
+}
+
+.sidebar-open {
+  transform: translateX(0);
+}
+
+.sidebar-overlay {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 98;
+}
+
+.sidebar-header {
+  padding: var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sidebar-header h2 {
+  margin: 0;
+  color: var(--color-text-dark);
+  font-size: var(--font-size-lg);
+}
+
+.sidebar-close {
+  background: none;
+  border: none;
+  font-size: var(--font-size-xl);
+  cursor: pointer;
+  color: var(--color-text-medium);
+  padding: var(--spacing-xs);
+  line-height: 1;
+}
+
+.sidebar-close:hover {
+  color: var(--color-text-dark);
+}
+
+.sidebar-nav {
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.sidebar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+  text-align: left;
+  width: 100%;
+}
+
+.sidebar-menu-item:hover {
+  background-color: var(--color-bg-light);
+}
+
+.menu-icon {
+  font-size: var(--font-size-xl);
+}
+
+.menu-label {
+  font-size: var(--font-size-md);
+  color: var(--color-text-dark);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Desktop - sidebar always visible */
+@media (min-width: 769px) {
+  .sidebar {
+    transform: translateX(0);
+  }
+
+  .sidebar-close {
+    display: none;
+  }
+
+  .sidebar-overlay {
+    display: none;
+  }
+}

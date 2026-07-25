@@ -1,0 +1,9 @@
+/* src/components/reports/ReportFilters.css */
+
+.report-filters-placeholder {
+  padding: var(--spacing-lg);
+  background-color: var(--color-bg-light);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--color-text-medium);
+}
