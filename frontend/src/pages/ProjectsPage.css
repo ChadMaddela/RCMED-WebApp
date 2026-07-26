@@ -249,3 +249,75 @@
 .btn-cancel-modal {
   background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 0.5rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600;
 }
+
+/* ==========================================================================
+   📱 RESPONSIVE RULES
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .projects-matrix-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .projects-container-view {
+    padding: 1.5rem 1rem;
+  }
+
+  .projects-header-deck {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .deck-title-block h1 {
+    font-size: 1.75rem;
+  }
+
+  .projects-matrix-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .modal-card-surface-panel {
+    padding: 1.25rem;
+    max-height: 95vh;
+  }
+
+  .modal-title-row h2 {
+    font-size: 1.4rem;
+  }
+
+  .form-row-split-inputs {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .modal-map-containment-frame {
+    height: 320px;
+  }
+
+  .modal-action-buttons-row-footer {
+    flex-direction: column-reverse;
+    gap: 0.75rem;
+  }
+
+  .modal-action-buttons-row-footer .btn-cancel-modal,
+  .modal-action-buttons-row-footer .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .card-footer-actions {
+    flex-direction: column;
+  }
+
+  .modal-backdrop-shield {
+    padding: 0.5rem;
+  }
+
+  .modal-card-surface-panel {
+    padding: 1rem;
+    border-radius: 12px;
+  }
+}

@@ -67,12 +67,13 @@ const ProjectDetailsPage = () => {
   // UPLOAD PROGRESS STATE
   const [uploadProgress, setUploadProgress] = useState(null); // 0-100, or null when idle
 
-  // VIDEO UPLOAD / FRAME EXTRACTION MODAL STATE
-  const [showVideoModal, setShowVideoModal] = useState(false);
-  const [videoFile, setVideoFile] = useState(null);
-  const [videoFps, setVideoFps] = useState(1);
-  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
-  const [videoUploadProgress, setVideoUploadProgress] = useState(null);
+  // FRAME EXTRACTION RATE MODAL STATE -- shown when the selected upload
+  // includes video or archive content (a zip/rar might contain videos),
+  // since those need an fps setting before frame extraction can run.
+  // Plain image uploads skip this modal entirely.
+  const [showFrameRateModal, setShowFrameRateModal] = useState(false);
+  const [pendingUploadFiles, setPendingUploadFiles] = useState([]);
+  const [extractionFps, setExtractionFps] = useState(1);
 
   // MODEL-SELECTION MODAL STATE -- shown after upload finishes so the user
   // picks a model before anything actually gets processed.
@@ -163,12 +164,33 @@ const ProjectDetailsPage = () => {
     }
   };
 
-  const handleMediaUpload = async (event) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length === 0) return;
+  // File classification mirrors the backend's _classify_upload -- used
+  // here only to decide whether the frame-rate modal needs to show, since
+  // videos and archives (which might contain videos) need an fps setting
+  // before extraction.
+  const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv', '.m4v', '.mpg', '.mpeg', '.3gp'];
+  const ARCHIVE_EXTENSIONS = ['.zip', '.rar'];
+  const getFileExt = (filename) => {
+    const idx = filename.lastIndexOf('.');
+    return idx >= 0 ? filename.slice(idx).toLowerCase() : '';
+  };
+  const needsFrameRateSetting = (files) =>
+    files.some(f => VIDEO_EXTENSIONS.includes(getFileExt(f.name)) || ARCHIVE_EXTENSIONS.includes(getFileExt(f.name)));
 
+  const summarizeUploadResult = (summary) => {
+    if (!summary) return 'Upload complete.';
+    const parts = [];
+    if (summary.images) parts.push(`${summary.images} image${summary.images !== 1 ? 's' : ''}`);
+    if (summary.videos) parts.push(`${summary.videos} video${summary.videos !== 1 ? 's' : ''} (${summary.video_frames} frame${summary.video_frames !== 1 ? 's' : ''})`);
+    if (summary.archives) parts.push(`${summary.archives} archive${summary.archives !== 1 ? 's' : ''}`);
+    if (summary.skipped && summary.skipped.length) parts.push(`${summary.skipped.length} file(s) skipped (unsupported type)`);
+    return parts.length ? `Upload complete: ${parts.join(', ')}.` : 'Upload complete.';
+  };
+
+  const performUpload = async (files) => {
     const formData = new FormData();
     files.forEach(file => formData.append('file', file));
+    formData.append('fps', String(extractionFps));
 
     setUploadProgress(0);
     setSuccessBanner('');
@@ -177,7 +199,7 @@ const ProjectDetailsPage = () => {
     try {
       const token = localStorage.getItem('dpwh_rcmed_token');
       const { ok, data } = await uploadWithProgress(
-        `${API_URL}/projects/${id}/upload_media/`,
+        `${API_URL}/projects/${id}/upload_files/`,
         formData,
         token,
         setUploadProgress
@@ -187,57 +209,37 @@ const ProjectDetailsPage = () => {
         fetchProjectDetails();
         setModelModalMedia(data.media || []);
         setShowModelModal(true);
+        setSuccessBanner(summarizeUploadResult(data.summary));
+        if (data.summary && data.summary.errors && data.summary.errors.length > 0) {
+          setErrorBanner(data.summary.errors.join(' '));
+        }
       } else {
-        setErrorBanner('File upload failed. Please try again.');
+        setErrorBanner((data && data.error) || 'File upload failed. Please try again.');
       }
     } catch (err) {
-      setErrorBanner('Connection timeout transmitting asset file.');
+      setErrorBanner('Connection timeout transmitting asset file(s).');
     } finally {
       setUploadProgress(null);
-      event.target.value = '';
+      setShowFrameRateModal(false);
+      setPendingUploadFiles([]);
     }
   };
 
-  const handleVideoFileSelect = (event) => {
-    setVideoFile(event.target.files[0] || null);
+  const handleFileSelect = (event) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (files.length === 0) return;
+
+    if (needsFrameRateSetting(files)) {
+      setPendingUploadFiles(files);
+      setShowFrameRateModal(true);
+    } else {
+      performUpload(files);
+    }
   };
 
-  const handleVideoUpload = async () => {
-    if (!videoFile) return;
-
-    setIsUploadingVideo(true);
-    setVideoUploadProgress(0);
-    setSuccessBanner('');
-    setErrorBanner('');
-
-    const formData = new FormData();
-    formData.append('video', videoFile);
-    formData.append('fps', String(videoFps));
-
-    try {
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      const { ok, data } = await uploadWithProgress(
-        `${API_URL}/projects/${id}/upload_video/`,
-        formData,
-        token,
-        setVideoUploadProgress
-      );
-
-      if (ok && data) {
-        setShowVideoModal(false);
-        setVideoFile(null);
-        fetchProjectDetails();
-        setModelModalMedia(data.media || []);
-        setShowModelModal(true);
-      } else {
-        setErrorBanner((data && data.error) || 'Video upload failed.');
-      }
-    } catch (err) {
-      setErrorBanner('Connection timeout transmitting video file.');
-    } finally {
-      setIsUploadingVideo(false);
-      setVideoUploadProgress(null);
-    }
+  const handleConfirmUploadWithFps = () => {
+    performUpload(pendingUploadFiles);
   };
 
   const openModelModalForPending = () => {
@@ -434,16 +436,17 @@ const ProjectDetailsPage = () => {
 
           <div className="meta-right-panel-actions">
             <label className={`upload-action-btn-label ${uploadProgress !== null ? 'is-disabled' : ''}`}>
-              ⬆ Upload Media
+              ⬆ Upload File
               <input
                 type="file"
-                onChange={handleMediaUpload}
+                onChange={handleFileSelect}
                 style={{ display: 'none' }}
-                accept="image/*"
+                accept="image/*,video/*,.zip,.rar"
                 multiple
                 disabled={uploadProgress !== null}
               />
             </label>
+            <p className="upload-hint-text">Photos, videos, or a .zip/.rar archive of either</p>
             {uploadProgress !== null && (
               <div className="upload-progress-row">
                 <div className="upload-progress-track">
@@ -452,9 +455,6 @@ const ProjectDetailsPage = () => {
                 <span className="upload-progress-pct">{uploadProgress}%</span>
               </div>
             )}
-            <button className="upload-video-trigger-btn" onClick={() => setShowVideoModal(true)}>
-              🎬 Upload Video
-            </button>
             {checkIfUserIsAdmin() && (
               <button className="delete-action-btn" onClick={() => setShowDeleteProjectConfirm(true)}>
                 🗑 Delete Project
@@ -512,7 +512,7 @@ const ProjectDetailsPage = () => {
 
               {mediaFiles.length === 0 ? (
                 <div className="empty-state-notice-box">
-                  No media yet — click <strong>⬆ Upload Media</strong> above to add files.
+                  No media yet — click <strong>⬆ Upload File</strong> above to add files.
                 </div>
               ) : (
                 <div className="accordion-batch-container">
@@ -680,43 +680,47 @@ const ProjectDetailsPage = () => {
         </div>
       </main>
 
-      {showVideoModal && (
+      {showFrameRateModal && (
         <div
           className="modal-overlay-backdrop"
-          onClick={() => !isUploadingVideo && setShowVideoModal(false)}
+          onClick={() => uploadProgress === null && setShowFrameRateModal(false)}
         >
           <div className="modal-content-box" onClick={(e) => e.stopPropagation()}>
-            <h3 className="modal-title-heading">🎬 Upload Video</h3>
+            <h3 className="modal-title-heading">🎬 Frame Extraction Rate</h3>
             <p className="modal-helper-text">
-              Frames are extracted at the chosen rate and added to the gallery as pending. You'll pick a model to process them once extraction finishes.
+              Your selection includes video or archive content. Frames are extracted at the chosen rate and added to the gallery as pending. You'll pick a model to process everything once extraction finishes.
             </p>
 
             <div className="modal-form-group">
-              <label>Video File</label>
-              <input type="file" accept="video/*" onChange={handleVideoFileSelect} disabled={isUploadingVideo} />
+              <label>Selected Files ({pendingUploadFiles.length})</label>
+              <ul className="pending-upload-file-list">
+                {pendingUploadFiles.map((f, i) => (
+                  <li key={i}>{f.name}</li>
+                ))}
+              </ul>
             </div>
 
             <div className="modal-form-group">
-              <label>Extraction Rate: {videoFps} FPS</label>
+              <label>Extraction Rate: {extractionFps} FPS</label>
               <input
                 type="range"
                 min="0.5"
                 max="5"
                 step="0.5"
-                value={videoFps}
-                onChange={(e) => setVideoFps(parseFloat(e.target.value))}
-                disabled={isUploadingVideo}
+                value={extractionFps}
+                onChange={(e) => setExtractionFps(parseFloat(e.target.value))}
+                disabled={uploadProgress !== null}
               />
             </div>
 
-            {videoUploadProgress !== null && (
-              videoUploadProgress < 100 ? (
+            {uploadProgress !== null && (
+              uploadProgress < 100 ? (
                 <div className="modal-progress-group">
                   <div className="upload-progress-row">
                     <div className="upload-progress-track">
-                      <div className="upload-progress-fill" style={{ width: `${videoUploadProgress}%` }} />
+                      <div className="upload-progress-fill" style={{ width: `${uploadProgress}%` }} />
                     </div>
-                    <span className="upload-progress-pct">{videoUploadProgress}%</span>
+                    <span className="upload-progress-pct">{uploadProgress}%</span>
                   </div>
                 </div>
               ) : (
@@ -732,17 +736,17 @@ const ProjectDetailsPage = () => {
             <div className="modal-action-row">
               <button
                 className="btn-modal-cancel"
-                onClick={() => setShowVideoModal(false)}
-                disabled={isUploadingVideo}
+                onClick={() => setShowFrameRateModal(false)}
+                disabled={uploadProgress !== null}
               >
                 Cancel
               </button>
               <button
                 className="btn-modal-confirm"
-                onClick={handleVideoUpload}
-                disabled={!videoFile || isUploadingVideo}
+                onClick={handleConfirmUploadWithFps}
+                disabled={pendingUploadFiles.length === 0 || uploadProgress !== null}
               >
-                {isUploadingVideo ? 'Uploading…' : '⬆ Extract Frames'}
+                {uploadProgress !== null ? 'Uploading…' : '⬆ Upload & Extract'}
               </button>
             </div>
           </div>

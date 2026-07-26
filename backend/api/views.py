@@ -1,4 +1,6 @@
 import os
+import io
+import zipfile
 import random
 import re
 import time
@@ -105,6 +107,31 @@ def _download_media_bytes(file_path):
         return response.content
 
 
+# Video frames are sampled densely enough (see _extract_video_frames) that
+# the same physical damage often sits in view across several consecutive
+# frames. These tune how aggressively execute_model_inference's video
+# tracker collapses those repeats into a single RoadDamage record.
+VIDEO_DEDUPE_IOU_THRESHOLD = 0.3
+VIDEO_DEDUPE_MAX_FRAME_GAP = 2
+
+
+def _bbox_iou(box_a, box_b):
+    """Intersection-over-union of two [x1, y1, x2, y2] boxes, 0 if either is missing/non-overlapping."""
+    if not box_a or not box_b:
+        return 0.0
+    ax1, ay1, ax2, ay2 = box_a
+    bx1, by1, bx2, by2 = box_b
+    inter_w = max(0.0, min(ax2, bx2) - max(ax1, bx1))
+    inter_h = max(0.0, min(ay2, by2) - max(ay1, by1))
+    inter_area = inter_w * inter_h
+    if inter_area == 0:
+        return 0.0
+    area_a = max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1)
+    area_b = max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
+    union = area_a + area_b - inter_area
+    return inter_area / union if union > 0 else 0.0
+
+
 def _upload_annotated_image(project_id, original_filename, model_type, file_bytes):
     """Uploads an annotated (bounding-box) image to its own model-specific path and returns its public URL."""
     stem, _, ext = original_filename.rpartition('.')
@@ -119,9 +146,21 @@ def _upload_annotated_image(project_id, original_filename, model_type, file_byte
 
 
 # Helper utility function to process inference safely across both manual batching and auto-upload streams
-def execute_model_inference(item, project, ui_model_choice, request_user):
+def execute_model_inference(item, project, ui_model_choice, request_user, video_tracks=None, frame_index=None):
     """
     Runs inference on a ProjectMedia item, records findings in AIDetection and RoadDamage tables.
+
+    video_tracks: pass a list the caller keeps and re-passes across every
+    frame of the same video upload (see ProcessPendingMediaView) to collapse
+    the same physical damage seen in several consecutive frames into one
+    RoadDamage record. A detection is treated as a continuation of an
+    existing track (no new RoadDamage) when it shares a damage_type and its
+    bbox overlaps an active track's last-seen bbox by at least
+    VIDEO_DEDUPE_IOU_THRESHOLD, within VIDEO_DEDUPE_MAX_FRAME_GAP frames.
+    Leave as None (default) for standalone photo/batch uploads -- those
+    images aren't sequential frames of one continuous scene, so cross-item
+    matching doesn't apply. Every raw detection still gets an AIDetection
+    row regardless, for a full per-frame audit trail.
     """
     is_segmentation = "yolov8" in ui_model_choice.lower() or "segmentation" in ui_model_choice.lower()
     model_type = "yolov8seg" if is_segmentation else "yolov11"
@@ -155,18 +194,40 @@ def execute_model_inference(item, project, ui_model_choice, request_user):
         for det in detections:
             raw_label = det["damage_type"]
             canonical_type = normalize_damage_type(raw_label)
+            bbox = det.get("bbox")
+            severity = "severe" if det["confidence"] >= 0.85 else ("moderate" if det["confidence"] >= 0.70 else "minor")
 
             AIDetection.objects.create(
                 media=item,
                 damage_type=canonical_type,
                 confidence=det["confidence"],
                 model_version=ui_model_choice,
-                bbox=det.get("bbox"),
+                bbox=bbox,
             )
+
+            # Look for an active track (same damage_type, overlapping bbox,
+            # seen recently) this detection is just a continuation of.
+            matched_track = None
+            if video_tracks is not None and bbox:
+                for track in video_tracks:
+                    if track['damage_type'] != canonical_type:
+                        continue
+                    if frame_index - track['last_frame_index'] > VIDEO_DEDUPE_MAX_FRAME_GAP:
+                        continue
+                    if _bbox_iou(bbox, track['last_bbox']) >= VIDEO_DEDUPE_IOU_THRESHOLD:
+                        matched_track = track
+                        break
+
+            if matched_track is not None:
+                # Same physical damage as an already-recorded track -- just
+                # extend it, no second RoadDamage row for this frame.
+                matched_track['last_bbox'] = bbox
+                matched_track['last_frame_index'] = frame_index
+                continue
 
             RoadDamage.objects.create(
                 damage_type=canonical_type,
-                severity="severe" if det["confidence"] >= 0.85 else ("moderate" if det["confidence"] >= 0.70 else "minor"),
+                severity=severity,
                 latitude=project.latitude or 14.5995,
                 longitude=project.longitude or 120.9842,
                 km_post=random.randint(1, 25),
@@ -176,6 +237,13 @@ def execute_model_inference(item, project, ui_model_choice, request_user):
                 reported_by=request_user,
                 project=project
             )
+
+            if video_tracks is not None and bbox:
+                video_tracks.append({
+                    'damage_type': canonical_type,
+                    'last_bbox': bbox,
+                    'last_frame_index': frame_index,
+                })
 
     item.status = 'completed'
     item.annotated_path = annotated_url
@@ -362,6 +430,11 @@ class ProcessPendingMediaView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
+    # Matches the "frame_{n}.jpg" naming _extract_video_frames/upload_video
+    # gives each extracted frame, so batches can be replayed in the order
+    # they occurred in the source video regardless of query/upload order.
+    FRAME_INDEX_RE = re.compile(r'frame_(\d+)\.')
+
     def post(self, request, project_id):
         ui_model_choice = request.data.get('model', 'YOLOv11 - Road Damage (Detection)')
 
@@ -370,13 +443,29 @@ class ProcessPendingMediaView(APIView):
         except Project.DoesNotExist:
             return Response({'success': False, 'error': 'Target project folder directory not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        target_files = ProjectMedia.objects.filter(project_id=project_id, status__in=['pending', 'failed'])
+        target_files = list(ProjectMedia.objects.filter(project_id=project_id, status__in=['pending', 'failed']))
         processed_count = 0
-        
+
+        # Video-extracted frames get replayed in original frame order through
+        # a shared IoU tracker per video, so the same physical damage seen
+        # across several consecutive frames only produces one RoadDamage
+        # record (see execute_model_inference's video_tracks param). Plain
+        # photo uploads and multi-photo batches are processed independently
+        # like before -- those aren't sequential frames of one continuous
+        # scene, so matching across them would incorrectly merge unrelated
+        # damage.
+        video_batches = {}
+        standalone_items = []
         for item in target_files:
+            if item.sub_folder and item.sub_folder.startswith('vid_batch_'):
+                video_batches.setdefault(item.sub_folder, []).append(item)
+            else:
+                standalone_items.append(item)
+
+        for item in standalone_items:
             item.status = 'processing'
             item.save()
-            
+
             try:
                 execute_model_inference(item, project, ui_model_choice, request.user)
                 processed_count += 1
@@ -385,7 +474,31 @@ class ProcessPendingMediaView(APIView):
                 item.status = 'failed'
                 item.save()
 
+        for items in video_batches.values():
+            items.sort(key=self._frame_number)
+            video_tracks = []
+
+            for frame_index, item in enumerate(items):
+                item.status = 'processing'
+                item.save()
+
+                try:
+                    execute_model_inference(
+                        item, project, ui_model_choice, request.user,
+                        video_tracks=video_tracks, frame_index=frame_index,
+                    )
+                    processed_count += 1
+                except Exception as file_exception:
+                    logger.error(f"Inference failure occurred on file ID {item.id}: {str(file_exception)}")
+                    item.status = 'failed'
+                    item.save()
+
         return Response({'success': True, 'processed_count': processed_count}, status=status.HTTP_200_OK)
+
+    @classmethod
+    def _frame_number(cls, media_item):
+        match = cls.FRAME_INDEX_RE.search(media_item.file_name)
+        return int(match.group(1)) if match else media_item.id
 
 
 # ==========================================================================
@@ -551,7 +664,46 @@ def _guess_content_type(filename):
     ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
     return {
         'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
+        'gif': 'image/gif', 'bmp': 'image/bmp', 'webp': 'image/webp',
+        'tif': 'image/tiff', 'tiff': 'image/tiff', 'heic': 'image/heic', 'heif': 'image/heif',
+        'mp4': 'video/mp4', 'mov': 'video/quicktime', 'avi': 'video/x-msvideo',
+        'mkv': 'video/x-matroska', 'webm': 'video/webm', 'flv': 'video/x-flv',
+        'wmv': 'video/x-ms-wmv', 'm4v': 'video/x-m4v', 'mpg': 'video/mpeg', 'mpeg': 'video/mpeg',
     }.get(ext, 'application/octet-stream')
+
+
+# Upload File now accepts any mix of these -- images ingest directly, videos
+# get frame-extracted (see _extract_video_frames), archives get opened and
+# every entry inside gets classified the same way one level deep (an
+# archive nested inside another archive is left alone, not recursed into).
+IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.tif', '.tiff', '.heic', '.heif'}
+VIDEO_EXTENSIONS = {'.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv', '.m4v', '.mpg', '.mpeg', '.3gp'}
+ARCHIVE_EXTENSIONS = {'.zip', '.rar'}
+
+
+def _classify_upload(filename):
+    ext = os.path.splitext(filename)[1].lower()
+    if ext in IMAGE_EXTENSIONS:
+        return 'image'
+    if ext in VIDEO_EXTENSIONS:
+        return 'video'
+    if ext in ARCHIVE_EXTENSIONS:
+        return 'archive'
+    return None
+
+
+# Bundled Windows UnRAR.exe (backend/bin/) so .rar extraction works on this
+# dev machine without needing admin rights to install it system-wide or add
+# it to PATH. On a Linux deployment this file won't exist, so rarfile falls
+# through to its default behavior of searching PATH for unrar/unar/bsdtar --
+# whichever the server actually has installed.
+_BUNDLED_UNRAR_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'bin', 'UnRAR.exe')
+
+
+def _configure_rarfile_tool():
+    import rarfile
+    if os.path.exists(_BUNDLED_UNRAR_PATH):
+        rarfile.UNRAR_TOOL = _BUNDLED_UNRAR_PATH
 
 
 def _ingest_media_file(project, file_name, file_bytes, sub_folder=None):
@@ -622,6 +774,41 @@ def _extract_video_frames(video_bytes, target_fps, max_frames=300):
     return frames
 
 
+def _ingest_archive_member(project, entry_name, entry_bytes, fps, sub_folder_prefix, results, summary):
+    """
+    Classifies and ingests one file pulled out of a zip/rar archive the same
+    way a top-level upload would be: an image goes straight in, a video gets
+    frame-extracted into its own vid_batch (so ProcessPendingMediaView's
+    per-video dedup tracker still treats it as one continuous clip), and
+    anything else is recorded as skipped.
+    """
+    kind = _classify_upload(entry_name)
+
+    if kind == 'image':
+        results.append(_ingest_media_file(project, entry_name, entry_bytes, sub_folder=sub_folder_prefix))
+        summary['images'] += 1
+
+    elif kind == 'video':
+        stem = re.sub(r'[^\w\-]', '_', os.path.splitext(entry_name)[0])[:40]
+        video_sub_folder = f"vid_batch_{int(time.time())}_{stem}"
+        try:
+            frames = _extract_video_frames(entry_bytes, fps)
+        except Exception as extract_error:
+            logger.error(f"Frame extraction failed for archived video {entry_name}: {extract_error}")
+            summary['errors'].append(f"{entry_name}: could not extract video frames.")
+            return
+        if not frames:
+            summary['errors'].append(f"{entry_name}: no frames could be extracted from this video.")
+            return
+        for i, frame_bytes in enumerate(frames):
+            results.append(_ingest_media_file(project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=video_sub_folder))
+        summary['videos'] += 1
+        summary['video_frames'] += len(frames)
+
+    else:
+        summary['skipped'].append(entry_name)
+
+
 class ProjectViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = ProjectSerializer
@@ -636,13 +823,18 @@ class ProjectViewSet(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
     @action(detail=True, methods=['post'], parser_classes=[MultiPartParser, FormParser])
-    def upload_media(self, request, pk=None):
+    def upload_files(self, request, pk=None):
         """
-        Accepts one or more images under the 'file' field and stores them as
-        'pending' media -- no inference runs here. Multiple files in a single
-        request share a sub_folder, same batch grouping rdd_streamlit uses.
-        The frontend is expected to follow up with a model choice via
-        ProcessPendingMediaView (POST .../run-ai/).
+        Unified upload endpoint: accepts any mix of images, videos, and
+        zip/rar archives together under the 'file' field, in one request.
+        Images are ingested directly; videos get frame-extracted at the
+        given 'fps' (default 1.0); archives are opened in-memory and every
+        entry inside is classified and handled the same way (see
+        _ingest_archive_member) -- one level deep, an archive inside an
+        archive is left alone. Anything else is reported back as skipped
+        rather than silently dropped. No inference runs here -- the
+        frontend follows up with a model choice via ProcessPendingMediaView
+        (POST .../run-ai/) once this finishes.
         """
         project = self.get_object()
         files = request.FILES.getlist('file')
@@ -650,56 +842,105 @@ class ProjectViewSet(viewsets.ModelViewSet):
         if not files:
             return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
 
-        is_batch = len(files) > 1
-        sub_folder = f"batch_{int(time.time())}" if is_batch else None
-
-        results = [
-            _ingest_media_file(project, f.name, f.read(), sub_folder=sub_folder)
-            for f in files
-        ]
-
-        return Response(
-            {'batch': is_batch, 'sub_folder': sub_folder, 'count': len(results), 'media': results},
-            status=status.HTTP_201_CREATED,
-        )
-
-    @action(detail=True, methods=['post'], parser_classes=[MultiPartParser, FormParser])
-    def upload_video(self, request, pk=None):
-        """
-        Accepts a single video under the 'video' field, extracts frames at
-        the requested 'fps' (default 1.0), and stores each as 'pending'
-        media -- mirrors rdd_streamlit's video upload dialog, minus the
-        auto-inference step (see upload_media docstring).
-        """
-        project = self.get_object()
-        video_file = request.FILES.get('video')
-
         try:
-            target_fps = float(request.data.get('fps', 1.0))
+            fps = float(request.data.get('fps', 1.0))
         except (TypeError, ValueError):
-            target_fps = 1.0
-        target_fps = max(target_fps, 0.1)
+            fps = 1.0
+        fps = max(fps, 0.1)
 
-        if not video_file:
-            return Response({'error': 'No video file provided'}, status=status.HTTP_400_BAD_REQUEST)
+        results = []
+        summary = {'images': 0, 'videos': 0, 'video_frames': 0, 'archives': 0, 'skipped': [], 'errors': []}
+        is_batch = len(files) > 1
+        image_sub_folder = f"batch_{int(time.time())}" if is_batch else None
 
-        try:
-            frames = _extract_video_frames(video_file.read(), target_fps)
-        except Exception as extract_error:
-            logger.error(f"Video frame extraction failed for project {project.id}: {str(extract_error)}")
-            return Response({'error': f'Could not read video file: {extract_error}'}, status=status.HTTP_400_BAD_REQUEST)
+        for f in files:
+            kind = _classify_upload(f.name)
+            raw_bytes = f.read()
 
-        if not frames:
-            return Response({'error': 'Could not extract any frames from the video.'}, status=status.HTTP_400_BAD_REQUEST)
+            if kind == 'image':
+                results.append(_ingest_media_file(project, f.name, raw_bytes, sub_folder=image_sub_folder))
+                summary['images'] += 1
 
-        sub_folder = f"vid_batch_{int(time.time())}"
-        results = [
-            _ingest_media_file(project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=sub_folder)
-            for i, frame_bytes in enumerate(frames)
-        ]
+            elif kind == 'video':
+                stem = re.sub(r'[^\w\-]', '_', os.path.splitext(f.name)[0])[:40]
+                video_sub_folder = f"vid_batch_{int(time.time())}_{stem}"
+                try:
+                    frames = _extract_video_frames(raw_bytes, fps)
+                except Exception as extract_error:
+                    logger.error(f"Frame extraction failed for {f.name}: {extract_error}")
+                    summary['errors'].append(f"{f.name}: could not extract video frames.")
+                    continue
+                if not frames:
+                    summary['errors'].append(f"{f.name}: no frames could be extracted from this video.")
+                    continue
+                for i, frame_bytes in enumerate(frames):
+                    results.append(_ingest_media_file(project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=video_sub_folder))
+                summary['videos'] += 1
+                summary['video_frames'] += len(frames)
+
+            elif kind == 'archive':
+                summary['archives'] += 1
+                ext = os.path.splitext(f.name)[1].lower()
+                archive_stem = re.sub(r'[^\w\-]', '_', os.path.splitext(f.name)[0])[:30]
+                archive_sub_folder = f"batch_{int(time.time())}_{archive_stem}"
+
+                if ext == '.zip':
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+                            for info in zf.infolist():
+                                if info.is_dir():
+                                    continue
+                                entry_name = os.path.basename(info.filename)
+                                if not entry_name:
+                                    continue
+                                _ingest_archive_member(
+                                    project, entry_name, zf.read(info.filename), fps,
+                                    archive_sub_folder, results, summary,
+                                )
+                    except zipfile.BadZipFile:
+                        summary['errors'].append(f"{f.name}: not a valid zip file.")
+                    except Exception as archive_error:
+                        logger.error(f"Zip extraction failed for {f.name}: {archive_error}")
+                        summary['errors'].append(f"{f.name}: could not be extracted ({archive_error}).")
+
+                elif ext == '.rar':
+                    try:
+                        import rarfile
+                    except ImportError:
+                        summary['errors'].append(f"{f.name}: RAR support is not installed on the server.")
+                    else:
+                        _configure_rarfile_tool()
+                        try:
+                            with rarfile.RarFile(io.BytesIO(raw_bytes)) as rf:
+                                for info in rf.infolist():
+                                    if info.is_dir():
+                                        continue
+                                    entry_name = os.path.basename(info.filename)
+                                    if not entry_name:
+                                        continue
+                                    _ingest_archive_member(
+                                        project, entry_name, rf.read(info.filename), fps,
+                                        archive_sub_folder, results, summary,
+                                    )
+                        except rarfile.RarCannotExec:
+                            summary['errors'].append(
+                                f"{f.name}: RAR extraction requires the 'unrar' (or 'unar'/'bsdtar') "
+                                "tool to be installed on the server."
+                            )
+                        except Exception as archive_error:
+                            logger.error(f"Rar extraction failed for {f.name}: {archive_error}")
+                            summary['errors'].append(f"{f.name}: could not be extracted ({archive_error}).")
+
+            else:
+                summary['skipped'].append(f.name)
 
         return Response(
-            {'batch': True, 'sub_folder': sub_folder, 'count': len(results), 'media': results},
+            {
+                'batch': is_batch or summary['archives'] > 0,
+                'count': len(results),
+                'media': results,
+                'summary': summary,
+            },
             status=status.HTTP_201_CREATED,
         )
 

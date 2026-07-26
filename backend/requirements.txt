@@ -7,7 +7,7 @@ python-decouple==3.8
 supabase==2.0.0
 
 # AI / computer vision -- required by ai/yolov11_inference.py, ai/yolov8seg_inference.py,
-# and video frame extraction (ProjectViewSet.upload_video). Previously installed in the
+# and video frame extraction (ProjectViewSet.upload_files). Previously installed in the
 # venv but undeclared here, so a fresh install would silently miss them.
 ultralytics==8.4.51
 opencv-python-headless==4.13.0.92
@@ -16,3 +16,10 @@ pillow==12.2.0
 # Report generation (ReportViewSet) -- Excel and PDF export formats.
 openpyxl==3.1.5
 reportlab==5.0.0
+
+# Archive extraction (ProjectViewSet.upload_files) -- zip works out of the
+# box via the stdlib, but .rar support additionally requires an external
+# 'unrar' (or 'unar'/'bsdtar') command-line tool installed on the server;
+# without it, .rar uploads are skipped with a clear error instead of
+# crashing (see the RarCannotExec handling in views.py).
+rarfile==4.2

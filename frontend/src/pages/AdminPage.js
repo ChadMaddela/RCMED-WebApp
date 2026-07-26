@@ -359,7 +359,7 @@ const AdminPage = () => {
 
                       return (
                         <tr key={account.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                          <td style={{ padding: '12px' }}>
+                          <td style={{ padding: '12px' }} data-label="Officer Profile">
                             <div className="account-name-cell" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                               <div className="account-avatar" style={{ width: '32px', height: '32px', background: '#e5e7eb', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>
                                 {computedName.charAt(0).toUpperCase()}
@@ -370,19 +370,19 @@ const AdminPage = () => {
                               </div>
                             </div>
                           </td>
-                          <td style={{ padding: '12px' }}>{account.email}</td>
-                          <td style={{ padding: '12px' }}>
+                          <td style={{ padding: '12px' }} data-label="Email Address">{account.email}</td>
+                          <td style={{ padding: '12px' }} data-label="Role">
                             <span className={`role-badge role-${account.role}`} style={{ fontSize: '13px', fontWeight: '500' }}>
                               {roleTag}
                             </span>
                           </td>
-                          <td style={{ padding: '12px' }}>{account.department || account.company || 'N/A'}</td>
-                          <td style={{ padding: '12px' }}>
+                          <td style={{ padding: '12px' }} data-label="Department">{account.department || account.company || 'N/A'}</td>
+                          <td style={{ padding: '12px' }} data-label="Status">
                             <span className="status-badge status-active" style={{ color: account.is_active ? '#16a34a' : '#dc2626', fontWeight: 'bold' }}>
                               {account.is_active ? 'ACTIVE' : 'SUSPENDED'}
                             </span>
                           </td>
-                          <td style={{ padding: '12px' }}>
+                          <td style={{ padding: '12px' }} data-label="Actions">
                             <div className="action-buttons" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                               <button
                                 className="action-btn action-edit"

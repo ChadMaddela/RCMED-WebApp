@@ -12,7 +12,7 @@ Data (accounts, projects, detections, and reports) is stored in a Postgres datab
 ## Main features
 
 - Account registration and login, with separate permissions for regular users and admin accounts.
-- Create projects tied to a location, and upload photos, batches of photos, or videos of road conditions.
+- Create projects tied to a location, and upload photos, videos, or a zip/rar archive containing either — archives are extracted automatically and everything inside is processed the same way as a direct upload.
 - Run AI detection on uploaded media using one of two YOLO models (YOLOv11 or YOLOv8-Segmentation) to identify cracks, alligator cracks, potholes, and pumping or depression damage.
 - Dashboard with summary counts and severity breakdowns.
 - Interactive map showing where each detected damage is located.
@@ -32,6 +32,7 @@ dpwh-rcmed/
   backend/
     ai/            AI model wrappers and image processing helpers
     api/            Django app: models, views, serializers, migrations
+    bin/            Bundled UnRAR.exe used for .rar archive uploads on Windows
     dpwh_rcmed/     Django project settings and URL configuration
     models/         YOLO model weight files used for detection
     manage.py
@@ -113,6 +114,17 @@ dpwh-rcmed/
 ## Notes on the AI models
 
 The YOLO model weight files are included in `backend/models/`. Running detection requires the packages listed under the "AI / computer vision" section of `requirements.txt` (Ultralytics, OpenCV, Pillow). These are larger downloads and may take a few minutes to install.
+
+## Notes on zip/rar upload support
+
+Uploading a `.zip` archive works out of the box, no setup needed — Python's standard library handles it.
+
+Uploading a `.rar` archive needs an external `unrar` program installed on the machine running the backend, since there is no built-in way to read RAR files in Python:
+
+- **Windows (this repo)**: a small freeware console build of UnRAR from RARLab is already included at `backend/bin/UnRAR.exe`, so RAR extraction works immediately with no setup. The code only uses this bundled copy if it finds the file there; it does not require installing anything system-wide or adding it to PATH.
+- **Linux or macOS**: this bundled copy is a Windows executable and will not run, so the server needs `unrar` (or `unar`/`bsdtar`) installed through its package manager, for example `apt install unrar` on Debian/Ubuntu or `brew install unrar` on macOS. If it's missing, `.rar` uploads fail gracefully with a clear error message instead of crashing — everything else keeps working.
+
+Either way, files inside an archive that aren't recognized as an image or video (for example a `.txt` or `.pdf`) are skipped and reported back, not treated as an error.
 
 ## Environment variables
 
