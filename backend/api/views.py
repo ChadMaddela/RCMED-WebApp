@@ -741,21 +741,36 @@ def _filter_damages_for_report(filters):
     return qs.select_related('reported_by', 'project').order_by('-reported_date')
 
 
-def _summarize_filters(filters):
-    parts = []
+def _filter_summary_parts(filters):
+    """
+    Resolves the Reports page's raw filters dict into the four labeled
+    lines the PDF's filter summary box shows: Projects, Damage Types,
+    Severity, and Date range. Each is None when that dimension has no
+    filter applied (matches everything on that axis) so the PDF layer can
+    skip blank lines instead of printing "Severity: ".
+    """
     project_ids = filters.get('project_ids') or []
+    projects_line = None
     if project_ids:
         names = list(Project.objects.filter(id__in=project_ids).values_list('name', flat=True))
-        parts.append(f"Projects: {', '.join(names) if names else project_ids}")
-    if filters.get('date_from') or filters.get('date_to'):
-        parts.append(f"Date: {filters.get('date_from') or '...'} to {filters.get('date_to') or '...'}")
+        projects_line = ', '.join(names) if names else None
+
     damage_types = filters.get('damage_types') or []
-    if damage_types:
-        parts.append(f"Damage Types: {', '.join(damage_types)}")
+    damage_types_line = ', '.join(damage_types) if damage_types else None
+
     severities = filters.get('severities') or []
-    if severities:
-        parts.append(f"Severity: {', '.join(severities)}")
-    return '; '.join(parts) if parts else 'None (all records)'
+    severities_line = ', '.join(severities) if severities else None
+
+    date_from = filters.get('date_from')
+    date_to = filters.get('date_to')
+    date_range_line = f"{date_from or '...'} to {date_to or '...'}" if (date_from or date_to) else None
+
+    return {
+        'projects': projects_line,
+        'damage_types': damage_types_line,
+        'severities': severities_line,
+        'date_range': date_range_line,
+    }
 
 
 class ReportViewSet(viewsets.ModelViewSet):
@@ -806,7 +821,7 @@ class ReportViewSet(viewsets.ModelViewSet):
                 file_bytes = generate_excel(damages, title)
                 ext, content_type = 'xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             else:
-                file_bytes = generate_pdf(damages, title, _summarize_filters(filters))
+                file_bytes = generate_pdf(damages, title, _filter_summary_parts(filters))
                 ext, content_type = 'pdf', 'application/pdf'
 
             safe_title = re.sub(r'[^\w\-]', '_', title)

@@ -7,6 +7,7 @@ import Button from '../components/common/Button';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ConfirmModal from '../components/common/ConfirmModal';
 import { useAuth } from '../context/AuthContext';
+import { reverseGeocode } from '../utils/geocoding';
 import './ProjectsPage.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
@@ -33,6 +34,7 @@ const ProjectsPage = () => {
 
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [isGeocoding, setIsGeocoding] = useState(false);
 
   // ✅ HELPER METHOD: SILENTLY RENEW EXPIRED BACKEND SECURITY TOKENS
   const refreshSessionToken = useCallback(async () => {
@@ -117,14 +119,32 @@ const ProjectsPage = () => {
     setErrorMessage('');
   };
 
-  const handleMapSelectionCallback = (coordinates) => {
+  const handleMapSelectionCallback = async (coordinates) => {
     setFormData(prev => ({
       ...prev,
       latitude: coordinates.latitude.toFixed(6),
       longitude: coordinates.longitude.toFixed(6)
     }));
-    setSuccessMessage(`Pinned location target: Lat ${coordinates.latitude.toFixed(4)}, Lng ${coordinates.longitude.toFixed(4)}`);
     setErrorMessage('');
+    setSuccessMessage('Pin placed. Looking up the address...');
+    setIsGeocoding(true);
+
+    const { road, city, region, streetAddress } = await reverseGeocode(coordinates.latitude, coordinates.longitude);
+
+    if (road || city || region) {
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+      setFormData(prev => ({
+        ...prev,
+        name: `${road || city} - ${today}`,
+        region: region || prev.region,
+        city: city || prev.city,
+        street_address: streetAddress || prev.street_address,
+      }));
+      setSuccessMessage(`Pinned location target: Lat ${coordinates.latitude.toFixed(4)}, Lng ${coordinates.longitude.toFixed(4)}`);
+    } else {
+      setSuccessMessage(`Pinned location target: Lat ${coordinates.latitude.toFixed(4)}, Lng ${coordinates.longitude.toFixed(4)}. Could not auto-detect an address here -- please fill in the fields manually.`);
+    }
+    setIsGeocoding(false);
   };
 
   const handleFormSubmit = async (e) => {
@@ -353,7 +373,7 @@ const ProjectsPage = () => {
                 <button className="modal-close-dismiss-x" onClick={() => { setShowModal(false); setErrorMessage(''); setSuccessMessage(''); }}>✕</button>
               </div>
 
-              <p className="modal-subtitle-text">Fill in the details below. Click on the map to set coordinates.</p>
+              <p className="modal-subtitle-text">Click a location on the map below to auto-fill the name and address, or fill in the details manually.</p>
 
               <form onSubmit={handleFormSubmit} className="modal-interactive-form">
                 <div className="form-group">
@@ -363,7 +383,7 @@ const ProjectsPage = () => {
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    placeholder="Enter project name label"
+                    placeholder="Auto-filled from map pin, or enter one manually"
                     disabled={submitLoading}
                     required
                   />
@@ -407,7 +427,10 @@ const ProjectsPage = () => {
                 </div>
 
                 <div className="modal-map-containment-frame">
-                  <label className="map-embed-label">📌 Pin Location on Map</label>
+                  <label className="map-embed-label">
+                    📌 Pin Location on Map
+                    {isGeocoding && <span className="geocoding-status-text"> — looking up address...</span>}
+                  </label>
                   <MapContainer damages={[]} onMapClick={handleMapSelectionCallback} />
                 </div>
 

@@ -233,6 +233,12 @@
   color: #334155;
 }
 
+.geocoding-status-text {
+  font-weight: 400;
+  font-style: italic;
+  color: #6b7280;
+}
+
 .modal-action-buttons-row-footer {
   display: flex;
   justify-content: flex-end;
