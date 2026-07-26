@@ -30,11 +30,11 @@ const AboutPage = () => {
   ];
 
   const technicalTeam = [
-    { name: 'Engr. Joseph Den Amores', role: 'Developer' },
-    { name: 'Engr. Charles Darwin Maddela', role: 'Developer' },
-    { name: 'Engr. Victor Sebastian Bondoc', role: 'Developer' },
-    { name: 'Engr. Julius Nikolai Bernardo', role: 'Developer' },
-    { name: 'Ms. Maria Kristinna Alina', role: 'Project Manager' }
+    { name: 'Engr. Joseph Den Amores', role: 'Technical Assistant II' },
+    { name: 'Engr. Charles Darwin Maddela', role: 'Technical Assistant II' },
+    { name: 'Engr. Victor Sebastian Bondoc', role: 'Technical Assistant I' },
+    { name: 'Engr. Julius Nikolai Bernardo', role: 'Technical Assistant I' },
+    { name: 'Ms. Maria Kristinna Alina', role: 'Technical Assistant I' }
   ];
 
   return (
