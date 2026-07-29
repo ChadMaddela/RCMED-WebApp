@@ -13,7 +13,7 @@ Data (accounts, projects, detections, and reports) is stored in a Postgres datab
 
 - Account registration and login, with separate permissions for regular users and admin accounts.
 - Create projects tied to a location, and upload photos, videos, or a zip/rar archive containing either — archives are extracted automatically and everything inside is processed the same way as a direct upload.
-- Run AI detection on uploaded media using one of two YOLO models (YOLOv11 or YOLOv8-Segmentation) to identify cracks, alligator cracks, potholes, and pumping or depression damage.
+- Run AI detection on uploaded media using one of two YOLO models (YOLOv11 or YOLOv8-Segmentation) to identify cracks, alligator cracks, potholes, and pumping or depression damage. Video/archive frame extraction and the AI detection itself both run in background workers (Celery + Redis) instead of blocking the browser, so a long video or a big batch of photos can't time out the request — and photos in a batch get processed in parallel across workers instead of one at a time.
 - Dashboard with summary counts and severity breakdowns.
 - Interactive map showing where each detected damage is located.
 - Generate reports in PDF, Excel, or CSV format, filtered by project, date range, damage category, and severity level, with a report history that can be viewed, downloaded, or deleted.
@@ -21,7 +21,7 @@ Data (accounts, projects, detections, and reports) is stored in a Postgres datab
 
 ## Technology used
 
-Backend: Python, Django, Django REST Framework, Simple JWT for authentication, Ultralytics YOLO for AI detection, OpenCV and Pillow for image handling, ReportLab and openpyxl for report files, and the Supabase Python client for database and storage access.
+Backend: Python, Django, Django REST Framework, Simple JWT for authentication, Ultralytics YOLO for AI detection, OpenCV and Pillow for image handling, ReportLab and openpyxl for report files, Celery and Redis for background task processing, and the Supabase Python client for database and storage access.
 
 Frontend: React, React Router, Recharts for charts, Leaflet and ArcGIS for maps, and the xlsx library for reading spreadsheet files in the browser.
 
@@ -32,8 +32,10 @@ dpwh-rcmed/
   backend/
     ai/            AI model wrappers and image processing helpers
     api/            Django app: models, views, serializers, migrations
+      media_processing.py  Upload ingestion + AI inference logic (no Django request/response dependency)
+      tasks.py              Celery task wrappers around media_processing.py, run by the worker process
     bin/            Bundled UnRAR.exe used for .rar archive uploads on Windows
-    dpwh_rcmed/     Django project settings and URL configuration
+    dpwh_rcmed/     Django project settings, URL configuration, and celery.py (Celery app setup)
     models/         YOLO model weight files used for detection
     manage.py
     requirements.txt
@@ -52,6 +54,7 @@ dpwh-rcmed/
 - Python 3.10 or newer
 - Node.js 18 or newer, with npm
 - A Supabase project (used for the database and file storage)
+- Redis (used as the Celery task queue) — easiest locally via Docker, see below
 
 ## Setting up the backend
 
@@ -86,6 +89,27 @@ dpwh-rcmed/
 
    The API will be available at `http://127.0.0.1:8000/api`.
 
+## Setting up Redis and the Celery worker
+
+Uploading a video or archive, and running AI detection, both happen in a background worker rather than the request itself — that worker needs Redis (the task queue) and its own process running alongside the Django server. Without these two running, uploads/processing will get queued but never actually complete.
+
+1. Start Redis. The simplest way locally is Docker:
+
+   ```
+   docker run -d --name rcmed-redis -p 6379:6379 redis:7-alpine
+   ```
+
+   This is also a perfectly normal way to run Redis in production, not just for local dev — point `REDIS_URL` at a managed Redis instance (e.g. AWS ElastiCache, Redis Cloud) instead for a real deployment, or keep using a Redis container alongside the app's other containers.
+
+2. With the backend's virtual environment active, start a Celery worker in a separate terminal from the `backend` folder:
+
+   ```
+   celery -A dpwh_rcmed worker --loglevel=info --pool=threads --concurrency=4    (Windows)
+   celery -A dpwh_rcmed worker --loglevel=info                                    (Linux/macOS)
+   ```
+
+   Windows can't use Celery's default `prefork` pool (it needs `fork()`, which Windows doesn't have), so it needs `--pool=threads` or `--pool=solo` explicitly — `--pool=solo` works too but processes one task at a time, which defeats the point of running photos in parallel. Linux/macOS can just use the default prefork pool, which is real multi-process parallelism rather than threads.
+
 ## Setting up the frontend
 
 1. Open a separate terminal in the `frontend` folder.
@@ -114,6 +138,17 @@ dpwh-rcmed/
 ## Notes on the AI models
 
 The YOLO model weight files are included in `backend/models/`. Running detection requires the packages listed under the "AI / computer vision" section of `requirements.txt` (Ultralytics, OpenCV, Pillow). These are larger downloads and may take a few minutes to install.
+
+## Notes on background processing
+
+Two things run in the Celery worker instead of the request that triggered them:
+
+- Extracting frames from an uploaded video, or unpacking a zip/rar archive (triggered by the Upload File button).
+- Running AI detection on a batch of media (triggered by the Run AI Model button).
+
+The frontend polls a task-status endpoint until the work finishes, so the page stays responsive no matter how large the batch or video is. If the Celery worker isn't running, requests still accept the upload and queue the task, but nothing will ever actually finish processing — items stay stuck on "processing" until a worker picks them up. If that happens, check that both Redis and the `celery -A dpwh_rcmed worker` process are running.
+
+Photos processed together in one batch run in parallel across the worker's configured concurrency, since each is an independent unit of work. Frames extracted from the same video are always processed in their original order within a single task, never split across workers — a duplicate-detection step needs to see them in sequence to tell whether it's looking at the same pothole two frames in a row or a different one.
 
 ## Notes on zip/rar upload support
 

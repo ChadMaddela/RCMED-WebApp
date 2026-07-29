@@ -38,6 +38,24 @@ const uploadWithProgress = (url, formData, token, onProgress) => {
   });
 };
 
+// Video/archive ingestion and AI inference both now run in Celery workers
+// instead of blocking the request -- this polls the task-status endpoint
+// every couple seconds until every task id is done, then returns the
+// merged result (same shape the endpoint used to return synchronously).
+const pollTaskStatus = async (projectId, taskIds, token) => {
+  if (!taskIds || taskIds.length === 0) return null;
+
+  while (true) {
+    const response = await fetch(
+      `${API_URL}/projects/${projectId}/task-status/?ids=${taskIds.join(',')}`,
+      { headers: { 'Authorization': `Bearer ${token}` } }
+    );
+    const data = await response.json();
+    if (data.ready) return data;
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+};
+
 const ProjectDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -164,7 +182,7 @@ const ProjectDetailsPage = () => {
     }
   };
 
-  // File classification mirrors the backend's _classify_upload -- used
+  // File classification mirrors the backend's classify_upload -- used
   // here only to decide whether the frame-rate modal needs to show, since
   // videos and archives (which might contain videos) need an fps setting
   // before extraction.
@@ -206,12 +224,34 @@ const ProjectDetailsPage = () => {
       );
 
       if (ok && data) {
+        let media = data.media || [];
+        let summary = data.summary || {};
+
+        // Videos/archives were staged and handed off to a Celery worker
+        // (see upload_files) -- keep showing the in-progress indicator
+        // until that background work finishes, then merge its results in
+        // with whatever ingested synchronously (plain images).
+        if (data.task_ids && data.task_ids.length > 0) {
+          const polled = await pollTaskStatus(id, data.task_ids, token);
+          if (polled) {
+            media = media.concat(polled.media || []);
+            summary = {
+              images: (summary.images || 0) + (polled.summary?.images || 0),
+              videos: (summary.videos || 0) + (polled.summary?.videos || 0),
+              video_frames: (summary.video_frames || 0) + (polled.summary?.video_frames || 0),
+              archives: (summary.archives || 0) + (polled.summary?.archives || 0),
+              skipped: [...(summary.skipped || []), ...(polled.summary?.skipped || [])],
+              errors: [...(summary.errors || []), ...(polled.summary?.errors || []), ...(polled.task_errors || [])],
+            };
+          }
+        }
+
         fetchProjectDetails();
-        setModelModalMedia(data.media || []);
+        setModelModalMedia(media);
         setShowModelModal(true);
-        setSuccessBanner(summarizeUploadResult(data.summary));
-        if (data.summary && data.summary.errors && data.summary.errors.length > 0) {
-          setErrorBanner(data.summary.errors.join(' '));
+        setSuccessBanner(summarizeUploadResult(summary));
+        if (summary.errors && summary.errors.length > 0) {
+          setErrorBanner(summary.errors.join(' '));
         }
       } else {
         setErrorBanner((data && data.error) || 'File upload failed. Please try again.');
@@ -265,7 +305,22 @@ const ProjectDetailsPage = () => {
 
       const result = await response.json();
       if (response.ok && result.success) {
-        setSuccessBanner(`AI processing complete — ${result.processed_count} file(s) processed.`);
+        let processedCount = 0;
+        let failedCount = 0;
+
+        // Inference now runs in Celery workers (see ProcessPendingMediaView)
+        // instead of blocking this request -- keep the "Processing…" state
+        // up until every queued task actually finishes.
+        if (result.task_ids && result.task_ids.length > 0) {
+          const polled = await pollTaskStatus(id, result.task_ids, token);
+          if (polled) {
+            processedCount = polled.processed_count || 0;
+            failedCount = polled.failed_count || 0;
+          }
+        }
+
+        const failedNote = failedCount > 0 ? ` (${failedCount} failed)` : '';
+        setSuccessBanner(`AI processing complete — ${processedCount} file(s) processed${failedNote}.`);
         setShowModelModal(false);
         setModelModalMedia([]);
         fetchProjectDetails();
@@ -728,7 +783,7 @@ const ProjectDetailsPage = () => {
                   <div className="indeterminate-progress-track">
                     <div className="indeterminate-progress-fill" />
                   </div>
-                  <span className="modal-progress-label">Extracting frames…</span>
+                  <span className="modal-progress-label">Processing in background… this can take a while for large videos/archives</span>
                 </div>
               )
             )}

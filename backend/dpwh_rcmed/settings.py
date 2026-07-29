@@ -161,3 +161,19 @@ DEFAULT_FROM_EMAIL = f"Project RCMED Team <{EMAIL_HOST_USER}>"
 
 # React Client Application Router context
 FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:3000')
+
+# ==========================================================================
+# CELERY / REDIS BACKGROUND TASK QUEUE
+# ==========================================================================
+# Redis doubles as both the task broker and the result backend -- simplest
+# setup for a single-service queue like this, no separate result store
+# needed. Locally this points at the rcmed-redis Docker container (see
+# README); in production point REDIS_URL at a managed Redis instance.
+REDIS_URL = config('REDIS_URL', default='redis://localhost:6379/0')
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TASK_TRACK_STARTED = True
+CELERY_RESULT_EXPIRES = 3600  # 1hr is plenty of time for the frontend to finish polling a task

@@ -23,3 +23,10 @@ reportlab==5.0.0
 # without it, .rar uploads are skipped with a clear error instead of
 # crashing (see the RarCannotExec handling in views.py).
 rarfile==4.2
+
+# Background task queue -- upload ingestion (video frame extraction, archive
+# extraction) and AI inference now run in Celery workers instead of blocking
+# the request, so large batches/videos don't time out the browser. Redis is
+# both the task broker and the result backend (see dpwh_rcmed/celery.py).
+celery==5.4.0
+redis==5.0.1
