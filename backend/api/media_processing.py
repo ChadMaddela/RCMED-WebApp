@@ -46,6 +46,49 @@ except ImportError:
     logger.warning("ai.yolov8seg_inference could not be located. Falling back to simulation mode.")
     run_yolov8seg = None
 
+try:
+    from ai.yolov11m_inference import run_inference as run_yolov11m
+    logger.info("YOLOv11m Inference Engine initialized successfully.")
+except ImportError:
+    logger.warning("ai.yolov11m_inference could not be located. Falling back to simulation mode.")
+    run_yolov11m = None
+
+try:
+    from ai.yolo26_inference import run_inference as run_yolo26
+    logger.info("YOLO26 Inference Engine initialized successfully.")
+except ImportError:
+    logger.warning("ai.yolo26_inference could not be located. Falling back to simulation mode.")
+    run_yolo26 = None
+
+try:
+    from ai.yolo26seg_inference import run_inference as run_yolo26seg
+    logger.info("YOLO26 Segmentation Engine initialized successfully.")
+except ImportError:
+    logger.warning("ai.yolo26seg_inference could not be located. Falling back to simulation mode.")
+    run_yolo26seg = None
+
+
+# Maps the exact dropdown value the frontend sends (see ProjectDetailsPage.js's
+# model <select>) to the internal model_type key used for storage paths, and
+# from there to the inference engine that actually runs. Keyed on the full
+# string (not a substring check) because "YOLOv11" and "YOLOv11m" would
+# otherwise collide.
+MODEL_CHOICE_TO_TYPE = {
+    "YOLOv11 - Road Damage (Detection)": "yolov11",
+    "YOLOv8seg - Road Damage (Segmentation)": "yolov8seg",
+    "YOLOv11m - Road Damage (Detection)": "yolov11m",
+    "YOLO26 - Road Damage (Detection)": "yolo26",
+    "YOLO26seg - Road Damage (Segmentation)": "yolo26seg",
+}
+
+MODEL_ENGINES = {
+    "yolov11": run_yolov11,
+    "yolov8seg": run_yolov8seg,
+    "yolov11m": run_yolov11m,
+    "yolo26": run_yolo26,
+    "yolo26seg": run_yolo26seg,
+}
+
 
 def _extract_storage_path(file_path, bucket_name=MEDIA_BUCKET):
     """Extracts the bucket-relative storage key from a full Supabase URL, or returns as-is."""
@@ -135,18 +178,16 @@ def execute_model_inference(item, project, ui_model_choice, request_user, video_
     matching doesn't apply. Every raw detection still gets an AIDetection
     row regardless, for a full per-frame audit trail.
     """
-    is_segmentation = "yolov8" in ui_model_choice.lower() or "segmentation" in ui_model_choice.lower()
-    model_type = "yolov8seg" if is_segmentation else "yolov11"
+    model_type = MODEL_CHOICE_TO_TYPE.get(ui_model_choice, "yolov11")
+    run_engine = MODEL_ENGINES.get(model_type)
 
     image_bytes = download_media_bytes(item.file_path)
 
     detections = []
     annotated_bytes = None
 
-    if model_type == "yolov8seg" and run_yolov8seg is not None:
-        detections, annotated_bytes = run_yolov8seg(image_bytes)
-    elif model_type == "yolov11" and run_yolov11 is not None:
-        detections, annotated_bytes = run_yolov11(image_bytes)
+    if run_engine is not None:
+        detections, annotated_bytes = run_engine(image_bytes)
     else:
         logger.warning(f"Engine {model_type} offline. Executing simulated fallback routine.")
         choices_list = ['pothole', 'crack', 'alligator-crack', 'pumping', 'depression']

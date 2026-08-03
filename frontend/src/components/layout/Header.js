@@ -48,7 +48,7 @@ const Header = () => {
           </div>
           <div className="logo-text">
             <h1 className="logo-title">RCMED</h1>
-            <p className="logo-subtitle">Road Condition Monitoring and Evaluation Dashboard</p>
+            <p className="logo-subtitle">Road Condition Monitoring<br />and Evaluation Dashboard</p>
           </div>
         </div>
 

@@ -501,7 +501,7 @@ const ProjectDetailsPage = () => {
                 disabled={uploadProgress !== null}
               />
             </label>
-            <p className="upload-hint-text">Photos, videos, or a .zip/.rar archive of either</p>
+            <p className="upload-hint-text">Photos, videos, or a .zip/.rar</p>
             {uploadProgress !== null && (
               <div className="upload-progress-row">
                 <div className="upload-progress-track">
@@ -814,7 +814,7 @@ const ProjectDetailsPage = () => {
           onClick={() => !isProcessingAI && setShowModelModal(false)}
         >
           <div className="modal-content-box modal-content-box-wide" onClick={(e) => e.stopPropagation()}>
-            <h3 className="modal-title-heading">🤖 Choose AI Model</h3>
+            <h3 className="modal-title-heading">Choose Model</h3>
             <p className="modal-helper-text">
               {modelModalMedia.length} file{modelModalMedia.length === 1 ? '' : 's'} ready to process. Pick a model to run against them.
             </p>
@@ -841,6 +841,9 @@ const ProjectDetailsPage = () => {
               >
                 <option value="YOLOv11 - Road Damage (Detection)">YOLOv11 - Road Damage (Detection)</option>
                 <option value="YOLOv8seg - Road Damage (Segmentation)">YOLOv8seg - Road Damage (Segmentation)</option>
+                <option value="YOLOv11m - Road Damage (Detection)">YOLOv11m - Road Damage (Detection)</option>
+                <option value="YOLO26 - Road Damage (Detection)">YOLO26 - Road Damage (Detection)</option>
+                <option value="YOLO26seg - Road Damage (Segmentation)">YOLO26seg - Road Damage (Segmentation)</option>
               </select>
             </div>
 
