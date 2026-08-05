@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM python:3.11-slim
 
 # libgl1/libglib2.0-0: required by opencv-python-headless at import time.
@@ -20,8 +21,24 @@ COPY requirements.txt .
 # Installing the CPU-only build from PyTorch's own index first satisfies that
 # dependency before requirements.txt is processed, so ultralytics reuses it
 # instead of pulling the CUDA one in.
-RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt
+#
+# Split into separate RUN steps (rather than one chained command) with a pip
+# cache mount on each: on a slow/flaky connection (this targets a free-tier
+# VM), a mid-download failure no longer throws away everything downloaded
+# before it -- the cache mount persists already-fetched wheels across retries
+# even when the RUN layer itself isn't cached.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.txt
+# ultralytics itself depends on the full (GUI) opencv-python, not the headless
+# build already pinned in requirements.txt above -- pip installs both since
+# they're different package names even though they provide the same 'cv2'
+# module, wasting a ~74MB download/install that's also more exposed to
+# connection drops. Force headless back in as the final state.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip uninstall -y opencv-python \
+    && pip install --force-reinstall opencv-python-headless==4.13.0.92
 
 COPY . .
 
