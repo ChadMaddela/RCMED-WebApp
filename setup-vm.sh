@@ -3,8 +3,16 @@
 # DEPLOYMENT.md. Safe to re-run (each step checks whether it's already done).
 set -euo pipefail
 
-REPO_URL="https://github.com/ChadMaddela/RCMED-WebApp.git"
 REPO_DIR="$HOME/RCMED-WebApp"
+# The repo is private, so plain https clone/pull needs a token. Pass one via
+# GITHUB_TOKEN=ghp_xxx bash setup-vm.sh (a fine-grained PAT scoped to just
+# this repo, Contents: Read-only, is enough). Falls back to a plain URL
+# (works only if the repo is ever made public).
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+    REPO_URL="https://${GITHUB_TOKEN}@github.com/ChadMaddela/RCMED-WebApp.git"
+else
+    REPO_URL="https://github.com/ChadMaddela/RCMED-WebApp.git"
+fi
 SWAPFILE="/swapfile"
 SWAP_SIZE_MB=2048
 

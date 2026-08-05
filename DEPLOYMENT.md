@@ -10,7 +10,7 @@ Everything — Django, the Celery worker, Redis, and the React frontend — runs
 
 - A Google account with a GCP project. If you don't have `gcloud` installed: https://cloud.google.com/sdk/docs/install
 - A billing account linked to the project. Free-tier resources need billing enabled on the project even though they cost $0 — GCP won't provision Compute Engine without it. (Google will not auto-charge you for staying within free-tier limits; go over and you're billed normally.)
-- Your GitHub repo URL (`https://github.com/ChadMaddela/RCMED-WebApp`). If it's **private**, either make it temporarily public for the initial `git clone`, or use a [personal access token](https://github.com/settings/tokens) in the clone URL (`https://<token>@github.com/...`), or `gcloud compute scp` the repo up instead of cloning on the VM.
+- Your GitHub repo URL (`https://github.com/ChadMaddela/RCMED-WebApp`). This repo is **private**, so unauthenticated requests from the VM (raw file fetches, `git clone`) get a 404, not a permission error — GitHub returns 404 rather than 403 for private repos to avoid confirming they exist. Generate a fine-grained [personal access token](https://github.com/settings/personal-access-tokens/new) scoped to just this repo with **Contents: Read-only** before step 2.
 
 ```powershell
 gcloud auth login
@@ -51,15 +51,17 @@ gcloud compute instances describe rcmed-vm --zone=us-central1-a `
 
 ## 2. Bootstrap the VM
 
+Since the repo is private, `curl`-ing the raw script won't work unauthenticated — copy it up directly instead, from your local machine:
+
 ```powershell
+gcloud compute scp setup-vm.sh rcmed-vm:~/setup-vm.sh --zone=us-central1-a
 gcloud compute ssh rcmed-vm --zone=us-central1-a
 ```
 
-Then, on the VM:
+Then, on the VM, with the token you generated in step 0:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ChadMaddela/RCMED-WebApp/main/setup-vm.sh | bash
-# If the repo is private, scp setup-vm.sh up first instead, or clone manually with a token.
+GITHUB_TOKEN=ghp_your_token_here bash setup-vm.sh
 ```
 
 This installs Docker, sets up a 2GB swapfile, and clones the repo to `~/RCMED-WebApp`. Log out and back in once (`exit`, then `gcloud compute ssh rcmed-vm --zone=us-central1-a` again) so your SSH session picks up Docker group permissions.
