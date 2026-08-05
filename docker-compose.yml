@@ -1,0 +1,57 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - media:/app/media
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - media:/app/media
+    # solo pool + concurrency 1: deliberately conservative on the free
+    # e2-micro's 1GB RAM -- see DEPLOYMENT.md for the tradeoff.
+    command: celery -A dpwh_rcmed worker --loglevel=info --pool=solo --concurrency=1
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_SUPABASE_URL: ${REACT_APP_SUPABASE_URL}
+        REACT_APP_SUPABASE_ANON_KEY: ${REACT_APP_SUPABASE_ANON_KEY}
+    restart: unless-stopped
+    environment:
+      CADDY_HOSTNAME: ${CADDY_HOSTNAME}
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  redis-data:
+  media:
+  caddy-data:
+  caddy-config:

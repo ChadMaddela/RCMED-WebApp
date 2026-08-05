@@ -1,0 +1,21 @@
+{$CADDY_HOSTNAME} {
+	# Django API, admin, and whitenoise-served static files all live on the
+	# backend container -- everything else is the React SPA served directly
+	# out of /srv by this same Caddy instance, so frontend and backend share
+	# one origin (no CORS, no separate TLS cert needed for the API).
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /admin/* {
+		reverse_proxy backend:8000
+	}
+	handle /static/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
