@@ -7,48 +7,9 @@
   margin-bottom: var(--spacing-xl);
 }
 
-/* Account Form */
-.account-form-container {
-  background-color: var(--color-bg-white);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-xl);
-  margin-bottom: var(--spacing-xl);
-  box-shadow: var(--shadow-small);
-}
-
-.form-section-title {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-dark);
-  margin-bottom: var(--spacing-lg);
-  padding-bottom: var(--spacing-md);
-  border-bottom: 2px solid var(--color-border);
-}
-
-.account-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-lg);
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
-.form-label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-dark);
-}
-
+/* Account editing -- inline in the table row itself (see .account-row-editing
+   below), not a separate form. .form-input is still used by those inline
+   fields, so it stays. */
 .form-input {
   padding: var(--spacing-md);
   font-size: var(--font-size-md);
@@ -56,6 +17,8 @@
   border-radius: var(--radius-md);
   transition: border-color var(--transition-fast);
   font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .form-input:focus {
@@ -67,10 +30,57 @@
   color: var(--color-text-light);
 }
 
-.form-actions {
+.account-row-editing {
+  background-color: var(--color-bg-light);
+}
+
+.inline-edit-stack {
   display: flex;
-  gap: var(--spacing-md);
-  padding-top: var(--spacing-md);
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 160px;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper .form-input {
+  padding-right: 40px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text-light);
+  display: flex;
+  align-items: center;
+}
+
+.password-toggle-btn:hover {
+  color: var(--color-text-dark);
+}
+
+.action-save {
+  color: var(--color-success);
+}
+
+.action-save:hover {
+  background-color: #e8f5e9;
+}
+
+.action-cancel {
+  color: var(--color-text-medium);
+}
+
+.action-cancel:hover {
+  background-color: var(--color-bg-light);
 }
 
 /* Accounts Table */
@@ -189,6 +199,16 @@
   padding: var(--spacing-xs);
   border-radius: var(--radius-sm);
   transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Icon-only on desktop (existing look, unchanged) -- the text label only
+   shows on small screens, where the "Actions" column label goes away and
+   these buttons need to read as buttons on their own. */
+.action-btn-text {
+  display: none;
 }
 
 .action-btn:hover {
@@ -263,11 +283,13 @@
   .accounts-table td {
     border-bottom: none !important;
     padding: var(--spacing-sm) var(--spacing-md) !important;
+    /* Label above value, not side-by-side -- side-by-side got cramped for
+       longer values (emails, department names) on narrow screens. */
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--spacing-md);
-    text-align: right;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
     overflow-wrap: anywhere;
   }
 
@@ -275,10 +297,65 @@
     content: attr(data-label);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-medium);
-    flex-shrink: 0;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* The Actions cell shows two clearly-labeled stacked buttons instead --
+     an "Actions" heading above them would be redundant. */
+  .accounts-table td[data-label="Actions"]::before {
+    display: none;
   }
 
   .accounts-table .action-buttons {
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: var(--spacing-sm);
+  }
+
+  .action-btn-text {
+    display: inline;
+  }
+
+  .accounts-table .action-btn {
+    justify-content: center;
+    width: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .accounts-table .action-edit {
+    background-color: #e3f2fd;
+    color: #1976d2;
+  }
+
+  .accounts-table .action-suspend {
+    background-color: #ffebee;
+    color: var(--color-danger);
+  }
+
+  .accounts-table .action-reactivate {
+    background-color: #e8f5e9;
+    color: var(--color-success);
+  }
+
+  .accounts-table .action-save {
+    background-color: #e8f5e9;
+    color: var(--color-success);
+  }
+
+  .accounts-table .action-cancel {
+    background-color: #f3f4f6;
+    color: var(--color-text-medium);
+  }
+
+  /* Inline edit inputs already stretch full-width via .form-input, so the
+     extra min-width meant for desktop table cells isn't needed here. */
+  .inline-edit-stack {
+    min-width: 0;
   }
 }

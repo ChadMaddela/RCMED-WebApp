@@ -396,7 +396,7 @@ def manage_single_account(request, account_id):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-    for field in ['first_name', 'last_name', 'email', 'role', 'company', 'department', 'is_active']:
+    for field in ['first_name', 'last_name', 'username', 'email', 'role', 'company', 'department', 'is_active']:
         if field in data:
             setattr(target, field, data[field])
 
@@ -404,7 +404,11 @@ def manage_single_account(request, account_id):
         target.set_password(data['password'])
 
     try:
-        target.full_clean(exclude=['username'])
+        # username is validated now that it's editable (see field list above)
+        # -- full_clean enforces the same uniqueness/format rules as account
+        # creation, and login is email-based (see login_user) so this can't
+        # lock anyone out of signing in, only change their displayed handle.
+        target.full_clean()
         target.save()
     except ValidationError as ve:
         return Response({'success': False, 'errors': ve.message_dict}, status=status.HTTP_400_BAD_REQUEST)
