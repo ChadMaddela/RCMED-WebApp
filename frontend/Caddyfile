@@ -9,7 +9,9 @@
 	handle /admin/* {
 		reverse_proxy backend:8000
 	}
-	handle /static/* {
+	# Django's whitenoise-served static files (admin, DRF browsable API) --
+	# NOT /static/*, which is this same Caddy's own React build output below.
+	handle /django-static/* {
 		reverse_proxy backend:8000
 	}
 

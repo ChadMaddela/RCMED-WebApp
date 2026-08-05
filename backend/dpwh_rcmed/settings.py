@@ -142,7 +142,12 @@ TEMPLATES = [
 # ==========================================================================
 # ASSET STORAGE LOCATIONS
 # ==========================================================================
-STATIC_URL = 'static/'
+# 'django-static/', not 'static/': the deployed frontend's own CRA build
+# output (JS/CSS bundles) also lives under /static/ by convention, and Caddy
+# routes by URL prefix -- sharing the prefix with Django's admin/whitenoise
+# static files means one of the two 404s no matter how Caddy's rules are
+# ordered. See frontend/Caddyfile's matching /django-static/* route.
+STATIC_URL = 'django-static/'
 STATIC_ROOT = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'staticfiles')
 STORAGES = {
     'staticfiles': {
