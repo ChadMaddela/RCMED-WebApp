@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { validateEmail, validatePassword } from '../utils/validators';
 import Button from '../components/common/Button';
+import PasswordToggleIcon from '../components/common/PasswordToggleIcon';
 import './RegisterPage.css';
 
 const RegisterPage = () => {
@@ -281,7 +282,7 @@ const RegisterPage = () => {
                     className="password-toggle-btn"
                     style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer' }}
                   >
-                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                    <PasswordToggleIcon visible={showPassword} />
                   </button>
                 </div>
                 {errors.password && <span className="field-error" style={{ color: '#dc2626', fontSize: '12px' }}>{errors.password}</span>}
@@ -326,7 +327,7 @@ const RegisterPage = () => {
                     className="password-toggle-btn"
                     style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer' }}
                   >
-                    {showConfirmPassword ? '👁️' : '👁️‍🗨️'}
+                    <PasswordToggleIcon visible={showConfirmPassword} />
                   </button>
                 </div>
                 {errors.confirmPassword && <span className="field-error" style={{ color: '#dc2626', fontSize: '12px' }}>{errors.confirmPassword}</span>}

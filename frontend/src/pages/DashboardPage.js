@@ -156,36 +156,6 @@ const DashboardPage = () => {
                   <MapContainer damages={filteredDamages} />
                 </div>
 
-                {/* Inline Counter Statistics Subgrid Overlay */}
-                <div className="severity-breakdown-card">
-                  <h3 className="breakdown-section-heading">Damage by Severity Breakdown</h3>
-                  <div className="breakdown-metrics-list">
-                    <div className="breakdown-metric-row">
-                      <div className="metric-left-label">
-                        <span className="severity-dot dot-severe"></span>
-                        <span>Severe</span>
-                      </div>
-                      <strong className="metric-badge-count count-severe">{stats.severe}</strong>
-                    </div>
-                    
-                    <div className="breakdown-metric-row">
-                      <div className="metric-left-label">
-                        <span className="severity-dot dot-moderate"></span>
-                        <span>Moderate</span>
-                      </div>
-                      <strong className="metric-badge-count count-moderate">{stats.moderate}</strong>
-                    </div>
-
-                    <div className="breakdown-metric-row">
-                      <div className="metric-left-label">
-                        <span className="severity-dot dot-minor"></span>
-                        <span>Minor</span>
-                      </div>
-                      <strong className="metric-badge-count count-minor">{stats.minor}</strong>
-                    </div>
-                  </div>
-                </div>
-
               </div>
             </div>
 

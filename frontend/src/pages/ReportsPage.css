@@ -395,12 +395,19 @@
   
   .fluid-date-inputs-wrapper {
     flex-direction: column; /* Stack input date nodes vertically */
-    align-items: flex-start;
+    align-items: stretch; /* was flex-start, which shrunk each date-field to
+      its content width instead of the container -- the date-input-node's
+      own width:100% below had nothing full-width to fill */
     gap: 6px;
   }
-  
+
+  .date-field {
+    width: 100%;
+  }
+
   .date-input-node {
     width: 100%;
+    box-sizing: border-box;
   }
 
   .export-history-row-item {

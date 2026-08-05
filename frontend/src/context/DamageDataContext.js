@@ -99,11 +99,16 @@ export const DamageDataProvider = ({ children }) => {
   };
 
   const clearAllFilters = () => {
+    // Empty arrays, not "everything selected" -- the checkboxes in MapPage
+    // derive their checked state from these arrays via .includes(), so a
+    // full array left every box checked instead of clearing them. Filtering
+    // behavior is unchanged either way: filteredDamages only applies each
+    // filter when its array is non-empty, so empty also means "show all".
     setActiveFilters({
       dateFrom: null,
       dateTo: null,
-      damageTypes: ['pothole', 'crack', 'alligator-crack', 'pumping-and-depression'],
-      severityLevels: ['severe', 'moderate', 'minor'],
+      damageTypes: [],
+      severityLevels: [],
       roadNames: []
     });
   };

@@ -269,13 +269,67 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
+.mobile-dropdown-divider {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.15);
+  margin: 8px 0;
+}
+
+.mobile-user-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 24px;
+}
+
+.mobile-user-summary-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-logout-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: #fca5a5;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-logout-link:hover {
+  background-color: rgba(220, 38, 38, 0.15);
+}
+
 /* ==========================================================================
    📱 HEADER MEDIA RESPONSIVE RULES (FIXES SCREENSHOT 1 OVERLAPPING)
    ========================================================================== */
 @media (max-width: 900px) {
-  .desktop-only-nav, 
-  .desktop-only-user {
+  .desktop-only-nav,
+  .desktop-only-user-menu {
     display: none !important;
+  }
+
+  /* Only the logo and the hamburger remain visible at this width -- switch
+     off the 3-column grid (its middle "auto" track was leaving the hamburger
+     looking centered instead of pinned to the right) for a plain flex row
+     with the two ends pushed apart. */
+  .header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobile-hamburger-btn {
+    margin-right: 8px;
   }
 
   .mobile-hamburger-btn {
@@ -285,7 +339,7 @@
   .mobile-dropdown-tray {
     display: flex !important;
   }
-  
+
   .logo-subtitle {
     display: none; /* Safely hide subtitle to create width room on narrow viewports */
   }

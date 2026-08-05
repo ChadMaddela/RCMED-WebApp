@@ -19,7 +19,10 @@
   flex: 1;
   padding: var(--spacing-xl);
   background-color: var(--color-bg-light);
-  overflow-y: auto;
+  /* No overflow-y:auto here -- it made this the scrolling container, and its
+     own scrollbar then ate into the right side of the max-width:1400px box
+     centered below (via .page-content in global.css), making page content
+     look shifted left. Letting the document/body scroll instead avoids that. */
 }
 
 .page-container {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import Button from '../components/common/Button';
+import PasswordToggleIcon from '../components/common/PasswordToggleIcon';
 import './LoginPage.css';
 
 const LoginPage = () => {
@@ -161,7 +162,7 @@ const LoginPage = () => {
                     className="password-toggle-btn"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                    <PasswordToggleIcon visible={showPassword} />
                   </button>
                 </div>
               </div>

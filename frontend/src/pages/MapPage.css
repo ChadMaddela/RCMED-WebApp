@@ -13,7 +13,9 @@
   display: flex;
   flex: 1;
   overflow: hidden;
-  width: 100vw;
+  width: 100%; /* was 100vw, which includes the scrollbar's width and made
+    this wider than its actual container, clipping/skewing content to the
+    right */
   height: calc(100vh - var(--header-height, 70px));
 }
 

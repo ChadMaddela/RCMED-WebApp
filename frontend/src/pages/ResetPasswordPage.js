@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import Button from '../components/common/Button';
+import PasswordToggleIcon from '../components/common/PasswordToggleIcon';
 import './ResetPasswordPage.css'; // Binds to your custom presentation stylesheet
 
 const ResetPasswordPage = () => {
@@ -103,7 +104,7 @@ const ResetPasswordPage = () => {
                     className="password-toggle-btn"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                    <PasswordToggleIcon visible={showPassword} />
                   </button>
                 </div>
               </div>
@@ -128,7 +129,7 @@ const ResetPasswordPage = () => {
                     className="password-toggle-btn"
                     aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                   >
-                    {showConfirmPassword ? '👁️' : '👁️‍🗨️'}
+                    <PasswordToggleIcon visible={showConfirmPassword} />
                   </button>
                 </div>
               </div>

@@ -56,7 +56,7 @@ const Header = () => {
         <nav className="header-nav desktop-only-nav">
           <button className={`nav-link ${isActive('/dashboard')}`} onClick={() => navTo('/dashboard')}>Dashboard</button>
           <button className={`nav-link ${isActive('/projects')}`} onClick={() => navTo('/projects')}>Projects</button>
-          <button className={`nav-link ${isActive('/map')}`} onClick={() => navTo('/map')}>Map</button>
+          <button className={`nav-link ${isActive('/map')}`} onClick={() => navTo('/map')}>Maps</button>
           <button className={`nav-link ${isActive('/reports')}`} onClick={() => navTo('/reports')}>Reports</button>
           <button className={`nav-link ${isActive('/about')}`} onClick={() => navTo('/about')}>About</button>
           {checkIfUserIsAdmin() && (
@@ -66,10 +66,10 @@ const Header = () => {
 
         {/* Right User Configuration Menu Widget */}
         <div className="header-right-actions">
-          <div className="header-user">
+          <div className="header-user desktop-only-user-menu">
             <div className="user-info" onClick={() => { setShowUserMenu(!showUserMenu); setShowMobileMenu(false); }}>
               <div className="user-avatar">{resolvedFirstName.charAt(0).toUpperCase()}</div>
-              <div className="user-details desktop-only-user">
+              <div className="user-details">
                 <p className="user-name">{resolvedFirstName}</p>
                 <p className="user-role">{checkIfUserIsAdmin() ? 'Admin' : 'User'}</p>
               </div>
@@ -91,8 +91,10 @@ const Header = () => {
             )}
           </div>
 
-          {/* Hamburger Mobile Menu Open Button Anchor */}
-          <button 
+          {/* Hamburger Mobile Menu Open Button Anchor -- the only right-side
+              control on small screens; the user menu above folds into the
+              drawer below instead of showing as a separate button. */}
+          <button
             className="mobile-hamburger-btn"
             onClick={() => { setShowMobileMenu(!showMobileMenu); setShowUserMenu(false); }}
             aria-label="Toggle navigation menu"
@@ -101,17 +103,33 @@ const Header = () => {
           </button>
         </div>
 
-        {/* Mobile Dropdown Slide-Out Navigation Drawer */}
+        {/* Mobile Dropdown Slide-Out Navigation Drawer -- labels match the
+            desktop nav; user details + logout sit together at the bottom
+            instead of behind a separate user button. */}
         {showMobileMenu && (
           <div className="mobile-dropdown-tray">
-            <button className={`mobile-nav-link ${isActive('/dashboard')}`} onClick={() => navTo('/dashboard')}>📊 Dashboard Overview</button>
-            <button className={`mobile-nav-link ${isActive('/projects')}`} onClick={() => navTo('/projects')}>📂 Project Directory</button>
-            <button className={`mobile-nav-link ${isActive('/map')}`} onClick={() => navTo('/map')}>🗺️ Interactive Map</button>
-            <button className={`mobile-nav-link ${isActive('/reports')}`} onClick={() => navTo('/reports')}>📄 Audit Reports</button>
-            <button className={`mobile-nav-link ${isActive('/about')}`} onClick={() => navTo('/about')}>ℹ️ About Project</button>
+            <button className={`mobile-nav-link ${isActive('/dashboard')}`} onClick={() => navTo('/dashboard')}>Dashboard</button>
+            <button className={`mobile-nav-link ${isActive('/projects')}`} onClick={() => navTo('/projects')}>Projects</button>
+            <button className={`mobile-nav-link ${isActive('/map')}`} onClick={() => navTo('/map')}>Maps</button>
+            <button className={`mobile-nav-link ${isActive('/reports')}`} onClick={() => navTo('/reports')}>Reports</button>
+            <button className={`mobile-nav-link ${isActive('/about')}`} onClick={() => navTo('/about')}>About</button>
             {checkIfUserIsAdmin() && (
-              <button className={`mobile-nav-link ${isActive('/admin')}`} onClick={() => navTo('/admin')}>⚙️ System Settings</button>
+              <button className={`mobile-nav-link ${isActive('/admin')}`} onClick={() => navTo('/admin')}>Settings</button>
             )}
+            <div className="mobile-dropdown-divider"></div>
+            <div className="mobile-user-summary-row">
+              <button className="mobile-logout-link" onClick={handleLogout}>
+                <span className="logout-icon-symbol">🚪</span>
+                <span>Logout</span>
+              </button>
+              <div className="mobile-user-summary-info">
+                <div className="user-avatar">{resolvedFirstName.charAt(0).toUpperCase()}</div>
+                <div className="user-details">
+                  <p className="user-name">{resolvedFirstName}</p>
+                  <p className="user-role">{checkIfUserIsAdmin() ? 'Admin' : 'User'}</p>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
