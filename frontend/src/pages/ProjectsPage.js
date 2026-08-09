@@ -1,5 +1,5 @@
 // src/pages/ProjectsPage.js
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import MapContainer from '../components/map/MapContainer';
@@ -7,8 +7,62 @@ import Button from '../components/common/Button';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ConfirmModal from '../components/common/ConfirmModal';
 import { useAuth } from '../context/AuthContext';
-import { reverseGeocode } from '../utils/geocoding';
+import { reverseGeocode, searchAddress } from '../utils/geocoding';
+// @jobuntux/psgc's own dist/index.js entry has a packaging bug (relative
+// imports without file extensions, invalid under strict ESM resolution --
+// webpack refuses it). Its listRegions()/listMuncities() with no argument
+// just return these raw JSON arrays untouched anyway, so importing the
+// bundled official PSA PSGC data files directly sidesteps the broken entry
+// point entirely without losing anything.
+import PH_REGIONS from '@jobuntux/psgc/data/2025-2Q/regions.json';
+import PH_MUNCITIES from '@jobuntux/psgc/data/2025-2Q/muncities.json';
 import './ProjectsPage.css';
+
+// Nominatim (the free reverse-geocoder used on map-pin click) names things
+// slightly differently than the official PSGC list the Region/City dropdowns
+// are built from -- e.g. "Metro Manila" vs "National Capital Region (NCR)",
+// or "Quezon City" vs a PSGC entry that may itself say just "Quezon City" but
+// occasionally carries a "City of X" style prefix. An exact string match
+// would silently fail to pre-select the right dropdown option, so these
+// normalize both sides and allow a substring match either direction.
+const normalizeForMatch = (str) => str
+  .toLowerCase()
+  .replace(/\(.*?\)/g, ' ')
+  .replace(/\bcity of\b/g, ' ')
+  .replace(/\bmunicipality of\b/g, ' ')
+  .replace(/\bcity\b/g, ' ')
+  .replace(/[^a-z0-9]/g, '')
+  .trim();
+
+const findMatchingRegion = (nominatimRegion) => {
+  if (!nominatimRegion) return null;
+
+  // Nominatim commonly reports NCR as "Metro Manila" or "National Capital
+  // Region" with no shared substring against the PSGC name otherwise.
+  if (/metro\s*manila|ncr|national capital region/i.test(nominatimRegion)) {
+    return PH_REGIONS.find(r => r.regCode === '13') || null;
+  }
+
+  const target = normalizeForMatch(nominatimRegion);
+  if (!target) return null;
+
+  return PH_REGIONS.find((r) => {
+    const name = normalizeForMatch(r.regionName);
+    return name === target || name.includes(target) || target.includes(name);
+  }) || null;
+};
+
+const findMatchingCity = (nominatimCity, regCode) => {
+  if (!nominatimCity || !regCode) return null;
+  const target = normalizeForMatch(nominatimCity);
+  if (!target) return null;
+
+  const candidates = PH_MUNCITIES.filter(m => m.regCode === regCode);
+  return candidates.find((m) => {
+    const name = normalizeForMatch(m.munCityName);
+    return name === target || name.includes(target) || target.includes(name);
+  }) || null;
+};
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
 
@@ -35,6 +89,22 @@ const ProjectsPage = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isGeocoding, setIsGeocoding] = useState(false);
+
+  // STREET ADDRESS AUTOSUGGEST STATE
+  const [addressSuggestions, setAddressSuggestions] = useState([]);
+  const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
+  const addressSearchTimeout = useRef(null);
+
+  // City options cascade from whichever Region is currently selected --
+  // PH_MUNCITIES carries its own regCode per entry, so no need to go
+  // through provinces to filter it.
+  const cityOptions = useMemo(() => {
+    const selectedRegion = PH_REGIONS.find(r => r.regionName === formData.region);
+    if (!selectedRegion) return [];
+    return PH_MUNCITIES
+      .filter(m => m.regCode === selectedRegion.regCode)
+      .sort((a, b) => a.munCityName.localeCompare(b.munCityName));
+  }, [formData.region]);
 
   // ✅ HELPER METHOD: SILENTLY RENEW EXPIRED BACKEND SECURITY TOKENS
   const refreshSessionToken = useCallback(async () => {
@@ -119,6 +189,35 @@ const ProjectsPage = () => {
     setErrorMessage('');
   };
 
+  const handleRegionChange = (e) => {
+    const { value } = e.target;
+    // Whatever city was picked almost certainly doesn't belong to the newly
+    // selected region, so it resets along with it.
+    setFormData(prev => ({ ...prev, region: value, city: '' }));
+    setErrorMessage('');
+  };
+
+  const handleStreetAddressChange = (e) => {
+    const { value } = e.target;
+    setFormData(prev => ({ ...prev, street_address: value }));
+    setErrorMessage('');
+
+    if (addressSearchTimeout.current) clearTimeout(addressSearchTimeout.current);
+    // Debounced so a Nominatim lookup only fires once typing pauses, not on
+    // every keystroke -- keeps this well within their free-tier usage policy.
+    addressSearchTimeout.current = setTimeout(async () => {
+      const suggestions = await searchAddress(value, { city: formData.city, region: formData.region });
+      setAddressSuggestions(suggestions);
+      setShowAddressSuggestions(suggestions.length > 0);
+    }, 400);
+  };
+
+  const handleSelectAddressSuggestion = (suggestion) => {
+    setFormData(prev => ({ ...prev, street_address: suggestion.label }));
+    setShowAddressSuggestions(false);
+    setAddressSuggestions([]);
+  };
+
   const handleMapSelectionCallback = async (coordinates) => {
     setFormData(prev => ({
       ...prev,
@@ -133,14 +232,26 @@ const ProjectsPage = () => {
 
     if (road || city || region) {
       const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+      // Resolve Nominatim's free-text region/city against the official PSGC
+      // dropdown options (see findMatchingRegion/findMatchingCity above) so
+      // the Region/City <select>s actually land on the right option instead
+      // of just holding a string that matches nothing in the list.
+      const matchedRegion = findMatchingRegion(region);
+      const matchedCity = matchedRegion ? findMatchingCity(city, matchedRegion.regCode) : null;
+
       setFormData(prev => ({
         ...prev,
         name: `${road || city} - ${today}`,
-        region: region || prev.region,
-        city: city || prev.city,
+        region: matchedRegion ? matchedRegion.regionName : prev.region,
+        city: matchedCity ? matchedCity.munCityName : prev.city,
         street_address: streetAddress || prev.street_address,
       }));
-      setSuccessMessage(`Pinned location target: Lat ${coordinates.latitude.toFixed(4)}, Lng ${coordinates.longitude.toFixed(4)}`);
+
+      const unmatchedNote = region && !matchedRegion
+        ? ' Region/city couldn’t be auto-matched to the dropdown lists -- please pick them manually.'
+        : '';
+      setSuccessMessage(`Pinned location target: Lat ${coordinates.latitude.toFixed(4)}, Lng ${coordinates.longitude.toFixed(4)}${unmatchedNote}`);
     } else {
       setSuccessMessage(`Pinned location target: Lat ${coordinates.latitude.toFixed(4)}, Lng ${coordinates.longitude.toFixed(4)}. Could not auto-detect an address here -- please fill in the fields manually.`);
     }
@@ -392,38 +503,63 @@ const ProjectsPage = () => {
                 <div className="form-row-split-inputs">
                   <div className="form-group flex-1">
                     <label>Region</label>
-                    <input
-                      type="text"
+                    <select
                       name="region"
                       value={formData.region}
-                      onChange={handleInputChange}
-                      placeholder="Ex: NCR"
+                      onChange={handleRegionChange}
                       disabled={submitLoading}
-                    />
+                    >
+                      <option value="">Select a region</option>
+                      {PH_REGIONS.map(r => (
+                        <option key={r.regCode} value={r.regionName}>{r.regionName}</option>
+                      ))}
+                    </select>
                   </div>
                   <div className="form-group flex-1">
                     <label>City</label>
-                    <input
-                      type="text"
+                    <select
                       name="city"
                       value={formData.city}
                       onChange={handleInputChange}
-                      placeholder="Ex: Manila"
-                      disabled={submitLoading}
-                    />
+                      disabled={submitLoading || !formData.region}
+                    >
+                      <option value="">
+                        {formData.region ? 'Select a city' : 'Select a region first'}
+                      </option>
+                      {cityOptions.map(c => (
+                        <option key={c.munCityCode} value={c.munCityName}>{c.munCityName}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                <div className="form-group">
+                <div className="form-group address-autosuggest-wrapper">
                   <label>Street Address</label>
                   <input
                     type="text"
                     name="street_address"
                     value={formData.street_address}
-                    onChange={handleInputChange}
-                    placeholder="Enter explicit baseline address boundaries"
+                    onChange={handleStreetAddressChange}
+                    onFocus={() => setShowAddressSuggestions(addressSuggestions.length > 0)}
+                    onBlur={() => setTimeout(() => setShowAddressSuggestions(false), 150)}
+                    placeholder="Start typing to search, or enter manually"
+                    autoComplete="off"
                     disabled={submitLoading}
                   />
+                  {showAddressSuggestions && (
+                    <ul className="address-suggestions-list">
+                      {addressSuggestions.map(suggestion => (
+                        <li
+                          key={suggestion.id}
+                          // onMouseDown (not onClick) fires before the input's
+                          // onBlur closes this list, so the click still lands.
+                          onMouseDown={() => handleSelectAddressSuggestion(suggestion)}
+                        >
+                          {suggestion.label}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="modal-map-containment-frame">

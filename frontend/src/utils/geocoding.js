@@ -8,6 +8,7 @@
 // caller via the browser's Referer header instead.
 
 const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
+const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 
 /**
  * Looks up the road, city, region, and a display street address for a
@@ -42,5 +43,35 @@ export const reverseGeocode = async (latitude, longitude) => {
   } catch (error) {
     console.error('Reverse geocoding lookup failed:', error);
     return empty;
+  }
+};
+
+/**
+ * Forward geocoding / address autosuggest -- same free Nominatim service as
+ * reverseGeocode above, no API key needed. Restricted to the Philippines
+ * (countrycodes=ph) since that's the only relevant scope for this app, and
+ * biased toward whatever city/region context is already picked in the form
+ * so short queries like "Rizal" resolve to nearby results instead of
+ * anywhere in the country. Returns [] (never throws) on failure or an
+ * empty/too-short query, so callers can treat "no suggestions" uniformly.
+ */
+export const searchAddress = async (query, { city = '', region = '' } = {}) => {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) return [];
+
+  try {
+    const contextual = [trimmed, city, region, 'Philippines'].filter(Boolean).join(', ');
+    const url = `${NOMINATIM_SEARCH_URL}?format=jsonv2&q=${encodeURIComponent(contextual)}&countrycodes=ph&limit=5&addressdetails=1`;
+    const response = await fetch(url);
+    if (!response.ok) return [];
+
+    const results = await response.json();
+    return results.map((result) => ({
+      id: result.place_id,
+      label: result.display_name,
+    }));
+  } catch (error) {
+    console.error('Address search failed:', error);
+    return [];
   }
 };

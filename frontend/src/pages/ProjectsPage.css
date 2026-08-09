@@ -221,6 +221,47 @@
 
 .flex-1 { flex: 1; }
 
+.form-row-split-inputs select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #ffffff;
+}
+
+.address-autosuggest-wrapper {
+  position: relative;
+}
+
+.address-suggestions-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.address-suggestions-list li {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.address-suggestions-list li:hover {
+  background-color: #f3f4f6;
+}
+
 .modal-map-containment-frame {
   margin: 1rem 0;
   height: 450px; /* explicit height so MapContainer's percentage-based inner layers can resolve -- without this the ArcGIS view div collapses to 0px and renders blank */
