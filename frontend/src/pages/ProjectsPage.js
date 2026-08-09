@@ -431,7 +431,7 @@ const ProjectsPage = () => {
                     📌 Pin Location on Map
                     {isGeocoding && <span className="geocoding-status-text"> — looking up address...</span>}
                   </label>
-                  <MapContainer damages={[]} onMapClick={handleMapSelectionCallback} />
+                  <MapContainer damages={[]} onMapClick={handleMapSelectionCallback} allowFullscreen />
                 </div>
 
                 <div className="form-row-split-inputs">

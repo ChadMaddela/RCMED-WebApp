@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 @shared_task
-def ingest_upload_task(project_id, storage_path, original_filename, fps, kind):
+def ingest_upload_task(project_id, storage_path, original_filename, fps, kind, upload_batch_id=None, user_id=None):
     """
     Background half of an upload_files video/archive submission. The view
     already staged the raw file to storage_path (a temp key in the same
@@ -33,6 +33,7 @@ def ingest_upload_task(project_id, storage_path, original_filename, fps, kind):
     """
     project = Project.objects.get(id=project_id)
     raw_bytes = mp.supabase.storage.from_(mp.MEDIA_BUCKET).download(storage_path)
+    uploader = CustomUser.objects.filter(id=user_id).first() if user_id else None
 
     results = []
     summary = {'images': 0, 'videos': 0, 'video_frames': 0, 'archives': 0, 'skipped': [], 'errors': []}
@@ -51,12 +52,18 @@ def ingest_upload_task(project_id, storage_path, original_filename, fps, kind):
                 summary['errors'].append(f"{original_filename}: no frames could be extracted from this video.")
         else:
             for i, frame_bytes in enumerate(frames):
-                results.append(mp.ingest_media_file(project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=video_sub_folder))
+                results.append(mp.ingest_media_file(
+                    project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=video_sub_folder,
+                    upload_batch_id=upload_batch_id, uploaded_by=uploader,
+                ))
             summary['videos'] += 1
             summary['video_frames'] += len(frames)
 
     elif kind == 'archive':
-        mp.ingest_archive_bytes(project, original_filename, raw_bytes, fps, results, summary)
+        mp.ingest_archive_bytes(
+            project, original_filename, raw_bytes, fps, results, summary,
+            upload_batch_id=upload_batch_id, uploaded_by=uploader,
+        )
 
     try:
         mp.supabase.storage.from_(mp.MEDIA_BUCKET).remove([storage_path])

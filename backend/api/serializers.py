@@ -68,9 +68,10 @@ class RoadDamageSerializer(serializers.ModelSerializer):
     class Meta:
         model = RoadDamage
         fields = [
-            'id', 'damage_type', 'severity', 'latitude', 'longitude', 
-            'km_post', 'road_name', 'image_url', 'description', 
-            'reportedBy', 'reportedDate', 'is_repaired', 'repair_date'
+            'id', 'damage_type', 'severity', 'latitude', 'longitude',
+            'km_post', 'road_name', 'image_url', 'description',
+            'reportedBy', 'reportedDate', 'is_repaired', 'repair_date',
+            'project'
         ]
 
     def get_reportedBy(self, obj):
@@ -104,14 +105,22 @@ class AIDetectionSerializer(serializers.ModelSerializer):
 
 class ProjectMediaSerializer(serializers.ModelSerializer):
     detections = AIDetectionSerializer(many=True, read_only=True)
+    uploaded_by_name = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = ProjectMedia
         fields = [
-            'id', 'project', 'file_name', 'file_path', 'annotated_path', 
-            'sub_folder', 'status', 'created_at', 'detections'
+            'id', 'project', 'file_name', 'file_path', 'annotated_path',
+            'sub_folder', 'upload_batch_id', 'uploaded_by_name', 'status',
+            'created_at', 'detections'
         ]
         read_only_fields = ['annotated_path', 'status', 'created_at']
+
+    def get_uploaded_by_name(self, obj):
+        # Media ingested before this field existed (or an account that's
+        # since been deleted, since uploaded_by is SET_NULL) has no uploader
+        # on record -- the gallery falls back to a generic label for those.
+        return obj.uploaded_by.full_name if obj.uploaded_by else None
 
 
 class ProjectSerializer(serializers.ModelSerializer):

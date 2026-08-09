@@ -124,7 +124,7 @@ const MapPage = () => {
         {/* Right Canvas Area Viewport */}
         {/* SCREENSHOT 3 RESOLUTION: Styled wrapper automatically snaps maps full width on mobile viewports */}
         <main className="map-viewport-area">
-          <MapContainer damages={filteredDamages} />
+          <MapContainer damages={filteredDamages} allowPrint />
         </main>
 
       </div>

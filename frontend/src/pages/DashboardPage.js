@@ -153,7 +153,7 @@ const DashboardPage = () => {
 
                 {/* 🗺️ RESTORED FULL LIVE MAP CORE CANVAS CONTAINER LAYER */}
                 <div className="dashboard-mini-map-viewport-wrapper">
-                  <MapContainer damages={filteredDamages} />
+                  <MapContainer damages={filteredDamages} allowFullscreen allowPrint />
                 </div>
 
               </div>

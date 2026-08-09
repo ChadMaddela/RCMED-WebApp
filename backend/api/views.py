@@ -287,6 +287,27 @@ class ProcessPendingMediaView(APIView):
         return int(match.group(1)) if match else media_item.id
 
 
+class DeleteProjectMediaView(APIView):
+    """
+    Bulk-deletes selected media items (and their AIDetection children, via
+    cascade) from a project's gallery. Admin-only, same as project deletion --
+    this doesn't touch the underlying Supabase storage files, matching how
+    project deletion doesn't either.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, project_id):
+        if request.user.role != 'admin':
+            return Response({'success': False, 'error': 'Admin access required to delete media.'}, status=status.HTTP_403_FORBIDDEN)
+
+        media_ids = request.data.get('media_ids') or []
+        if not media_ids:
+            return Response({'success': False, 'error': 'No media selected.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        deleted_count, _ = ProjectMedia.objects.filter(project_id=project_id, id__in=media_ids).delete()
+        return Response({'success': True, 'deleted_count': deleted_count}, status=status.HTTP_200_OK)
+
+
 # ==========================================================================
 # EXTRACTION AND STANDARD LAYER CONTROLLERS
 # ==========================================================================
@@ -501,11 +522,22 @@ class ProjectViewSet(viewsets.ModelViewSet):
         image_sub_folder = f"batch_{int(time.time())}" if is_batch else None
         task_ids = []
 
+        # Every submission -- one file or many, images/videos/archives mixed
+        # together -- gets its own id, so the gallery can group and filter by
+        # "everything from this Upload File click" regardless of how it was
+        # processed. Distinct from sub_folder above, which is an internal
+        # grouping the AI pipeline uses for a single video/archive's own
+        # extracted frames, not something the gallery shows directly.
+        upload_batch_id = str(uuid.uuid4())
+
         for f in files:
             kind = classify_upload(f.name)
 
             if kind == 'image':
-                results.append(ingest_media_file(project, f.name, f.read(), sub_folder=image_sub_folder))
+                results.append(ingest_media_file(
+                    project, f.name, f.read(), sub_folder=image_sub_folder,
+                    upload_batch_id=upload_batch_id, uploaded_by=request.user,
+                ))
                 summary['images'] += 1
 
             elif kind in ('video', 'archive'):
@@ -513,7 +545,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 supabase.storage.from_(MEDIA_BUCKET).upload(
                     staging_path, f.read(), {"content-type": "application/octet-stream"},
                 )
-                task = tasks.ingest_upload_task.delay(project.id, staging_path, f.name, fps, kind)
+                task = tasks.ingest_upload_task.delay(
+                    project.id, staging_path, f.name, fps, kind,
+                    upload_batch_id=upload_batch_id, user_id=request.user.id,
+                )
                 task_ids.append(task.id)
 
             else:

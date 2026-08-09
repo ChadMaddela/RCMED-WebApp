@@ -385,14 +385,30 @@ class ProjectMedia(models.Model):
         help_text="URL pointing directly to computer vision visual marker box imagery outputs"
     )
     sub_folder = models.CharField(
-        max_length=255, 
-        blank=True, 
-        null=True, 
+        max_length=255,
+        blank=True,
+        null=True,
         help_text="Directory string allowing frame-by-frame batched video ingestion grouping."
     )
+    upload_batch_id = models.CharField(
+        max_length=64,
+        blank=True,
+        null=True,
+        db_index=True,
+        help_text="Shared by every file from one upload submission (distinct from sub_folder, "
+                   "which groups a single video/archive's own extracted frames)."
+    )
+    uploaded_by = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='uploaded_media',
+        help_text="Who submitted this upload -- different users can upload into the same project."
+    )
     status = models.CharField(
-        max_length=20, 
-        choices=STATUS_CHOICES, 
+        max_length=20,
+        choices=STATUS_CHOICES,
         default='pending'
     )
     created_at = models.DateTimeField(auto_now_add=True)

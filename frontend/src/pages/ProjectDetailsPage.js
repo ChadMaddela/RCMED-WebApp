@@ -59,7 +59,7 @@ const pollTaskStatus = async (projectId, taskIds, token) => {
 const ProjectDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { loadAllDamages } = useDamageData();
+  const { loadAllDamages, allDamages } = useDamageData();
   const { checkIfUserIsAdmin } = useAuth();
 
   // Active operational component states
@@ -76,7 +76,18 @@ const ProjectDetailsPage = () => {
   // TAB & TOGGLE DESIGN CONTROLLERS
   const [activeTab, setActiveTab] = useState('gallery'); // System Options: 'gallery' | 'detections'
   const [showAIDetections, setShowAIDetections] = useState(true);
-  const [isBatchOpen, setIsBatchOpen] = useState(true);
+  // Tracks which batch folders are collapsed (rather than which are open),
+  // so a newly-appearing batch after a fresh upload starts expanded without
+  // needing its id added anywhere first.
+  const [closedBatchIds, setClosedBatchIds] = useState(new Set());
+  const toggleBatchOpen = (batchId) => {
+    setClosedBatchIds(prev => {
+      const next = new Set(prev);
+      if (next.has(batchId)) next.delete(batchId);
+      else next.add(batchId);
+      return next;
+    });
+  };
 
   // ✅ DYNAMIC MULTI-SELECT DROPDOWN FILTER STATES
   const [selectedDamageTypes, setSelectedDamageTypes] = useState(['cracks', 'potholes', 'pumping_depression']);
@@ -101,6 +112,12 @@ const ProjectDetailsPage = () => {
   // DELETE PROJECT CONFIRMATION STATE
   const [showDeleteProjectConfirm, setShowDeleteProjectConfirm] = useState(false);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
+
+  // GALLERY MULTI-SELECT STATE -- download is available to any user,
+  // delete is admin-only (see checkIfUserIsAdmin() below).
+  const [selectedMediaIds, setSelectedMediaIds] = useState(new Set());
+  const [showDeleteMediaConfirm, setShowDeleteMediaConfirm] = useState(false);
+  const [isDeletingMedia, setIsDeletingMedia] = useState(false);
 
   useEffect(() => {
     fetchProjectDetails();
@@ -355,6 +372,70 @@ const ProjectDetailsPage = () => {
     }
   };
 
+  const toggleMediaSelection = (mediaId) => {
+    setSelectedMediaIds(prev => {
+      const next = new Set(prev);
+      if (next.has(mediaId)) next.delete(mediaId);
+      else next.add(mediaId);
+      return next;
+    });
+  };
+
+  // "Select All" is scoped per batch folder now rather than the whole
+  // gallery, matching the new per-batch organization -- selection itself is
+  // still tracked globally (selectedMediaIds), so Download/Delete Selected
+  // above the batch list can act across batches at once.
+  const isBatchFullySelected = (items) => items.length > 0 && items.every(m => selectedMediaIds.has(m.id));
+
+  const toggleSelectAllInBatch = (items) => {
+    const allSelected = isBatchFullySelected(items);
+    setSelectedMediaIds(prev => {
+      const next = new Set(prev);
+      items.forEach(m => allSelected ? next.delete(m.id) : next.add(m.id));
+      return next;
+    });
+  };
+
+  const handleDownloadSelected = async () => {
+    const targets = mediaFiles.filter(m => selectedMediaIds.has(m.id) && m.status === 'completed');
+    // Triggering several downloads in the same tick makes some browsers
+    // block all but the first as a "multiple downloads" popup -- a small
+    // stagger between each keeps every one going through.
+    for (const media of targets) {
+      await triggerImageAssetDownload(media.annotated_path || media.file_path, `annotated_${media.file_name}`);
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+  };
+
+  const handleConfirmDeleteSelectedMedia = async () => {
+    setIsDeletingMedia(true);
+    try {
+      const token = localStorage.getItem('dpwh_rcmed_token');
+      const response = await fetch(`${API_URL}/projects/${id}/delete-media/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ media_ids: Array.from(selectedMediaIds) })
+      });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setMediaFiles(prev => prev.filter(m => !selectedMediaIds.has(m.id)));
+        setSelectedMediaIds(new Set());
+        setShowDeleteMediaConfirm(false);
+        setSuccessBanner(`Deleted ${data.deleted_count} media item(s).`);
+      } else {
+        setErrorBanner(data.error || 'Failed to delete selected media.');
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorBanner('Server connectivity fault while deleting media.');
+    } finally {
+      setIsDeletingMedia(false);
+    }
+  };
+
   const handleConfirmDeleteProject = async () => {
     setIsDeletingProject(true);
     try {
@@ -389,6 +470,40 @@ const ProjectDetailsPage = () => {
   const selectAllDamageTypes = () => {
     setSelectedDamageTypes(['cracks', 'potholes', 'pumping_depression']);
   };
+
+  // Groups the flat mediaFiles list into one folder per upload submission
+  // (upload_batch_id, set once per Upload File click -- see upload_files in
+  // views.py), newest first. Media ingested before this field existed has
+  // no batch id, so it all lands together under one "Unorganized" group
+  // instead of being dropped.
+  const mediaBatches = useMemo(() => {
+    const groups = new Map();
+    mediaFiles.forEach((media) => {
+      const key = media.upload_batch_id || '__legacy__';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(media);
+    });
+
+    const earliestOf = (items) => Math.min(...items.map(m => new Date(m.created_at).getTime()));
+
+    // Numbered in upload order (Batch 1 = earliest) so the number stays
+    // meaningful/stable, independent of newest-first display order below.
+    const chronological = Array.from(groups.entries()).sort(
+      (a, b) => earliestOf(a[1]) - earliestOf(b[1])
+    );
+
+    return chronological
+      .map(([batchId, items], index) => ({
+        batchId,
+        items,
+        uploaderName: items.find(m => m.uploaded_by_name)?.uploaded_by_name || 'Unknown uploader',
+        label: batchId === '__legacy__'
+          ? `Unorganized (${items.length} image${items.length === 1 ? '' : 's'}) | uploaded before batch tracking`
+          : `[Batch ${index + 1}] (${items.length} image${items.length === 1 ? '' : 's'})`,
+        earliestTime: earliestOf(items),
+      }))
+      .sort((a, b) => b.earliestTime - a.earliestTime);
+  }, [mediaFiles]);
 
   // ✅ REAL-TIME DYNAMIC SUMMARY STATS COMPUTER METRIC DECK
   const filteredMetrics = useMemo(() => {
@@ -447,14 +562,24 @@ const ProjectDetailsPage = () => {
 
   if (isLoading && !project) return <LoadingSpinner message="Synchronizing core asset workspace modules..." />;
 
-  const mapPlotArray = project?.latitude && project?.longitude ? [{
-    id: project.id,
-    latitude: project.latitude,
-    longitude: project.longitude,
-    damage_type_display: "Project Workspace Node Focus Target",
-    road_name: project.location || "Custom Asset Path",
-    severity: "minor"
-  }] : [];
+  // Every RoadDamage in a project shares that project's own lat/lng (there's
+  // no per-photo GPS data, see media_processing.py) -- so this map used to
+  // just plot one fake "minor" pin instead of the real detections, which is
+  // why severity never looked right here. Plot the actual damages now (with
+  // their real severities), falling back to a plain location pin only when
+  // the project has no processed detections yet.
+  const projectDamages = allDamages.filter((damage) => damage.project === project?.id);
+
+  const mapPlotArray = projectDamages.length > 0
+    ? projectDamages
+    : (project?.latitude && project?.longitude ? [{
+        id: project.id,
+        latitude: project.latitude,
+        longitude: project.longitude,
+        damage_type_display: "Project Workspace Node Focus Target",
+        road_name: project.location || "Custom Asset Path",
+        severity: "minor"
+      }] : []);
 
   return (
     <div className="project-detail-layout">
@@ -522,7 +647,7 @@ const ProjectDetailsPage = () => {
         <div className="workspace-card-block map-block-wrapper">
           <h3>Geospatial Node Mappings</h3>
           <div className="map-inner-containment-box">
-            <MapContainer damages={mapPlotArray} onMapClick={handleMapPinSelection} />
+            <MapContainer damages={mapPlotArray} onMapClick={handleMapPinSelection} allowFullscreen allowPrint />
           </div>
         </div>
 
@@ -570,51 +695,88 @@ const ProjectDetailsPage = () => {
                   No media yet — click <strong>⬆ Upload File</strong> above to add files.
                 </div>
               ) : (
-                <div className="accordion-batch-container">
-                  <div className="accordion-header-toggle-bar" onClick={() => setIsBatchOpen(!isBatchOpen)}>
-                    <span className={`chevron-indicator-icon ${isBatchOpen ? 'chevron-rotated' : ''}`}>›</span>
-                    <span className="yellow-folder-mini-glyph">📁</span>
-                    <span className="batch-title-text">[Batch {project?.id || '1778209782'}] ({mediaFiles.length} images) | Pending</span>
-                  </div>
-
-                  {isBatchOpen && (
-                    <div className="accordion-body-grid-canvas">
-                      <div className="batch-action-select-all-line">
-                        <label className="select-all-stub-label">
-                          <input type="checkbox" disabled /> Select All
-                        </label>
-                      </div>
-
-                      <div className="media-thumbnail-grid">
-                        {mediaFiles.map((media) => (
-                          <div key={media.id} className="media-asset-card">
-                            <span className="asset-card-filename-header-label">{media.file_name}</span>
-                            <div className="image-wrapper-relative-canvas">
-                              <img 
-                                src={showAIDetections && media.annotated_path ? media.annotated_path : media.file_path} 
-                                alt={media.file_name} 
-                                className="asset-preview-image"
-                              />
-                            </div>
-                            <div className="asset-metadata-footer">
-                              <div className="asset-text-lines">
-                                <span className={`status-tag tag-${media.status}`}>{media.status}</span>
-                              </div>
-                              {media.status === 'completed' && (
-                                <button 
-                                  className="btn-asset-download-trigger"
-                                  onClick={() => triggerImageAssetDownload(media.annotated_path || media.file_path, `annotated_${media.file_name}`)}
-                                >
-                                  💾 Download
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                <>
+                  {selectedMediaIds.size > 0 && (
+                    <div className="batch-action-select-all-line gallery-global-selection-bar">
+                      <span className="batch-selection-count">{selectedMediaIds.size} selected</span>
+                      <div className="batch-selection-actions">
+                        <button type="button" className="btn-asset-download-trigger" onClick={handleDownloadSelected}>
+                          💾 Download Selected
+                        </button>
+                        {checkIfUserIsAdmin() && (
+                          <button type="button" className="delete-action-btn" onClick={() => setShowDeleteMediaConfirm(true)}>
+                            🗑 Delete Selected
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
-                </div>
+
+                  {/* One folder per upload submission -- see mediaBatches above
+                      -- instead of every file from every upload lumped into a
+                      single list, and each folder shows who uploaded it. */}
+                  {mediaBatches.map(({ batchId, items, label, uploaderName }) => {
+                    const isOpen = !closedBatchIds.has(batchId);
+                    return (
+                      <div key={batchId} className="accordion-batch-container">
+                        <div className="accordion-header-toggle-bar" onClick={() => toggleBatchOpen(batchId)}>
+                          <span className={`chevron-indicator-icon ${isOpen ? 'chevron-rotated' : ''}`}>›</span>
+                          <span className="yellow-folder-mini-glyph">📁</span>
+                          <span className="batch-title-text">{label} | {uploaderName}</span>
+                        </div>
+
+                        {isOpen && (
+                          <div className="accordion-body-grid-canvas">
+                            <div className="batch-action-select-all-line">
+                              <label className="select-all-stub-label">
+                                <input
+                                  type="checkbox"
+                                  checked={isBatchFullySelected(items)}
+                                  onChange={() => toggleSelectAllInBatch(items)}
+                                /> Select All
+                              </label>
+                            </div>
+
+                            <div className="media-thumbnail-grid">
+                              {items.map((media) => (
+                                <div key={media.id} className={`media-asset-card ${selectedMediaIds.has(media.id) ? 'media-asset-card--selected' : ''}`}>
+                                  <label className="media-select-checkbox-overlay">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedMediaIds.has(media.id)}
+                                      onChange={() => toggleMediaSelection(media.id)}
+                                    />
+                                  </label>
+                                  <span className="asset-card-filename-header-label">{media.file_name}</span>
+                                  <div className="image-wrapper-relative-canvas">
+                                    <img
+                                      src={showAIDetections && media.annotated_path ? media.annotated_path : media.file_path}
+                                      alt={media.file_name}
+                                      className="asset-preview-image"
+                                    />
+                                  </div>
+                                  <div className="asset-metadata-footer">
+                                    <div className="asset-text-lines">
+                                      <span className={`status-tag tag-${media.status}`}>{media.status}</span>
+                                    </div>
+                                    {media.status === 'completed' && (
+                                      <button
+                                        className="btn-asset-download-trigger"
+                                        onClick={() => triggerImageAssetDownload(media.annotated_path || media.file_path, `annotated_${media.file_name}`)}
+                                      >
+                                        💾 Download
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
               )}
             </div>
           )}
@@ -885,6 +1047,17 @@ const ProjectDetailsPage = () => {
         onConfirm={handleConfirmDeleteProject}
         onCancel={() => setShowDeleteProjectConfirm(false)}
         isProcessing={isDeletingProject}
+        danger
+      />
+
+      <ConfirmModal
+        isOpen={showDeleteMediaConfirm}
+        title="Delete Selected Media"
+        message={`Delete ${selectedMediaIds.size} selected media item(s)? This also removes their AI detections.`}
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDeleteSelectedMedia}
+        onCancel={() => setShowDeleteMediaConfirm(false)}
+        isProcessing={isDeletingMedia}
         danger
       />
     </div>

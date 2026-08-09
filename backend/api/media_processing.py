@@ -311,7 +311,7 @@ def configure_rarfile_tool():
         rarfile.UNRAR_TOOL = _BUNDLED_UNRAR_PATH
 
 
-def ingest_media_file(project, file_name, file_bytes, sub_folder=None):
+def ingest_media_file(project, file_name, file_bytes, sub_folder=None, upload_batch_id=None, uploaded_by=None):
     """
     Uploads one raw file to Supabase Storage and creates its ProjectMedia
     row as 'pending'. Inference is a separate, explicit step the user
@@ -330,6 +330,8 @@ def ingest_media_file(project, file_name, file_bytes, sub_folder=None):
         file_name=file_name,
         file_path=public_url,
         sub_folder=sub_folder,
+        upload_batch_id=upload_batch_id,
+        uploaded_by=uploaded_by,
         status='pending'
     )
 
@@ -377,7 +379,8 @@ def extract_video_frames(video_bytes, target_fps, max_frames=300):
     return frames
 
 
-def ingest_archive_member(project, entry_name, entry_bytes, fps, sub_folder_prefix, results, summary):
+def ingest_archive_member(project, entry_name, entry_bytes, fps, sub_folder_prefix, results, summary,
+                           upload_batch_id=None, uploaded_by=None):
     """
     Classifies and ingests one file pulled out of a zip/rar archive the same
     way a top-level upload would be: an image goes straight in, a video gets
@@ -388,7 +391,10 @@ def ingest_archive_member(project, entry_name, entry_bytes, fps, sub_folder_pref
     kind = classify_upload(entry_name)
 
     if kind == 'image':
-        results.append(ingest_media_file(project, entry_name, entry_bytes, sub_folder=sub_folder_prefix))
+        results.append(ingest_media_file(
+            project, entry_name, entry_bytes, sub_folder=sub_folder_prefix,
+            upload_batch_id=upload_batch_id, uploaded_by=uploaded_by,
+        ))
         summary['images'] += 1
 
     elif kind == 'video':
@@ -404,7 +410,10 @@ def ingest_archive_member(project, entry_name, entry_bytes, fps, sub_folder_pref
             summary['errors'].append(f"{entry_name}: no frames could be extracted from this video.")
             return
         for i, frame_bytes in enumerate(frames):
-            results.append(ingest_media_file(project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=video_sub_folder))
+            results.append(ingest_media_file(
+                project, f"frame_{i + 1}.jpg", frame_bytes, sub_folder=video_sub_folder,
+                upload_batch_id=upload_batch_id, uploaded_by=uploaded_by,
+            ))
         summary['videos'] += 1
         summary['video_frames'] += len(frames)
 
@@ -412,7 +421,8 @@ def ingest_archive_member(project, entry_name, entry_bytes, fps, sub_folder_pref
         summary['skipped'].append(entry_name)
 
 
-def ingest_archive_bytes(project, filename, raw_bytes, fps, results, summary):
+def ingest_archive_bytes(project, filename, raw_bytes, fps, results, summary,
+                          upload_batch_id=None, uploaded_by=None):
     """
     Opens a zip/rar archive's raw bytes and ingests every entry inside via
     ingest_archive_member. Shared by the (now-background) archive-upload
@@ -435,6 +445,7 @@ def ingest_archive_bytes(project, filename, raw_bytes, fps, results, summary):
                     ingest_archive_member(
                         project, entry_name, zf.read(info.filename), fps,
                         archive_sub_folder, results, summary,
+                        upload_batch_id=upload_batch_id, uploaded_by=uploaded_by,
                     )
         except zipfile.BadZipFile:
             summary['errors'].append(f"{filename}: not a valid zip file.")
@@ -460,6 +471,7 @@ def ingest_archive_bytes(project, filename, raw_bytes, fps, results, summary):
                         ingest_archive_member(
                             project, entry_name, rf.read(info.filename), fps,
                             archive_sub_folder, results, summary,
+                            upload_batch_id=upload_batch_id, uploaded_by=uploaded_by,
                         )
             except rarfile.RarCannotExec:
                 summary['errors'].append(

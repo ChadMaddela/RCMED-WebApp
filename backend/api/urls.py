@@ -21,6 +21,7 @@ urlpatterns = [
     # Analytics
     path('analytics/cross-project/', views.CrossProjectDashboardAnalyticsView.as_view(), name='cross-project-analytics'),
     path('projects/<int:project_id>/run-ai/', views.ProcessPendingMediaView.as_view(), name='execute-ai-inference'),
+    path('projects/<int:project_id>/delete-media/', views.DeleteProjectMediaView.as_view(), name='delete-project-media'),
 
     # Admin
     path('admin/accounts/', views.manage_accounts, name='admin-accounts'),
