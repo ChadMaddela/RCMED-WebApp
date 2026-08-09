@@ -162,7 +162,7 @@ const RegisterPage = () => {
         <div className="register-branding">
           <div className="branding-content">
             <div className="brand-logo">
-              <img src="/assets/RCMED_logo.jpg" alt="RCMED Logo" />
+              <img src="/assets/RCMED_logo.png" alt="RCMED Logo" />
             </div>
             <p className="brand-subtitle">
               Road Condition Monitoring and Evaluation Dashboard

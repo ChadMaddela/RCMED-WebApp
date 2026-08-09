@@ -44,7 +44,7 @@ const Header = () => {
         {/* Left Branding Area */}
         <div className="header-logo" onClick={() => navTo('/dashboard')}>
           <div className="logo-icon">
-            <img src='/assets/RCMED_logo.jpg' alt="RCMED Logo" />
+            <img src='/assets/RCMED_logo.png' alt="RCMED Logo" />
           </div>
           <div className="logo-text">
             <h1 className="logo-title">RCMED</h1>
