@@ -9,6 +9,7 @@ import Button from '../components/common/Button';
 import { useDamageData } from '../context/DamageDataContext';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from '../components/common/ConfirmModal';
+import { fetchWithAuth, refreshAccessToken } from '../utils/fetchInterceptor';
 import './ProjectDetailsPage.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
@@ -38,18 +39,36 @@ const uploadWithProgress = (url, formData, token, onProgress) => {
   });
 };
 
+// XHR can't go through fetchWithAuth, so mirror its behavior here: if the
+// access token expired (15-min lifetime), refresh it once and resend.
+const uploadWithAuth = async (url, formData, onProgress) => {
+  const token = localStorage.getItem('dpwh_rcmed_token');
+  const result = await uploadWithProgress(url, formData, token, onProgress);
+  if (result.status !== 401) return result;
+
+  const newToken = await refreshAccessToken();
+  if (!newToken) return result;
+  if (onProgress) onProgress(0);
+  return uploadWithProgress(url, formData, newToken, onProgress);
+};
+
 // Video/archive ingestion and AI inference both now run in Celery workers
 // instead of blocking the request -- this polls the task-status endpoint
 // every couple seconds until every task id is done, then returns the
 // merged result (same shape the endpoint used to return synchronously).
-const pollTaskStatus = async (projectId, taskIds, token) => {
+// Goes through fetchWithAuth because a long video or big batch can outlast
+// the 15-minute access token mid-poll.
+const pollTaskStatus = async (projectId, taskIds) => {
   if (!taskIds || taskIds.length === 0) return null;
 
   while (true) {
-    const response = await fetch(
-      `${API_URL}/projects/${projectId}/task-status/?ids=${taskIds.join(',')}`,
-      { headers: { 'Authorization': `Bearer ${token}` } }
+    const response = await fetchWithAuth(
+      `/projects/${projectId}/task-status/?ids=${taskIds.join(',')}`,
+      { method: 'GET' }
     );
+    if (response.status === 401) {
+      throw new Error('Session expired while waiting for background processing.');
+    }
     const data = await response.json();
     if (data.ready) return data;
     await new Promise(resolve => setTimeout(resolve, 2000));
@@ -126,15 +145,7 @@ const ProjectDetailsPage = () => {
   const fetchProjectDetails = async () => {
     try {
       setIsLoading(true);
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      
-      const projectRes = await fetch(`${API_URL}/projects/${id}/`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const projectRes = await fetchWithAuth(`/projects/${id}/`, { method: 'GET' });
       
       if (!projectRes.ok) throw new Error('Failed to retrieve project parameters.');
       const projectData = await projectRes.json();
@@ -169,13 +180,8 @@ const ProjectDetailsPage = () => {
     setSuccessBanner('');
     setErrorBanner('');
     try {
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      const response = await fetch(`${API_URL}/projects/${id}/`, {
+      const response = await fetchWithAuth(`/projects/${id}/`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({
           latitude: coordinates.latitude,
           longitude: coordinates.longitude
@@ -232,11 +238,9 @@ const ProjectDetailsPage = () => {
     setErrorBanner('');
 
     try {
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      const { ok, data } = await uploadWithProgress(
+      const { ok, data } = await uploadWithAuth(
         `${API_URL}/projects/${id}/upload_files/`,
         formData,
-        token,
         setUploadProgress
       );
 
@@ -249,7 +253,7 @@ const ProjectDetailsPage = () => {
         // until that background work finishes, then merge its results in
         // with whatever ingested synchronously (plain images).
         if (data.task_ids && data.task_ids.length > 0) {
-          const polled = await pollTaskStatus(id, data.task_ids, token);
+          const polled = await pollTaskStatus(id, data.task_ids);
           if (polled) {
             media = media.concat(polled.media || []);
             summary = {
@@ -310,13 +314,8 @@ const ProjectDetailsPage = () => {
     setSuccessBanner('');
     setErrorBanner('');
     try {
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      const response = await fetch(`${API_URL}/projects/${id}/run-ai/`, {
+      const response = await fetchWithAuth(`/projects/${id}/run-ai/`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({ model: selectedModel })
       });
 
@@ -329,7 +328,7 @@ const ProjectDetailsPage = () => {
         // instead of blocking this request -- keep the "Processing…" state
         // up until every queued task actually finishes.
         if (result.task_ids && result.task_ids.length > 0) {
-          const polled = await pollTaskStatus(id, result.task_ids, token);
+          const polled = await pollTaskStatus(id, result.task_ids);
           if (polled) {
             processedCount = polled.processed_count || 0;
             failedCount = polled.failed_count || 0;
@@ -410,13 +409,8 @@ const ProjectDetailsPage = () => {
   const handleConfirmDeleteSelectedMedia = async () => {
     setIsDeletingMedia(true);
     try {
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      const response = await fetch(`${API_URL}/projects/${id}/delete-media/`, {
+      const response = await fetchWithAuth(`/projects/${id}/delete-media/`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({ media_ids: Array.from(selectedMediaIds) })
       });
       const data = await response.json();
@@ -439,13 +433,7 @@ const ProjectDetailsPage = () => {
   const handleConfirmDeleteProject = async () => {
     setIsDeletingProject(true);
     try {
-      const token = localStorage.getItem('dpwh_rcmed_token');
-      const response = await fetch(`${API_URL}/projects/${id}/`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await fetchWithAuth(`/projects/${id}/`, { method: 'DELETE' });
       if (response.ok) {
         navigate('/projects');
       } else {

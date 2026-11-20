@@ -112,7 +112,7 @@ const ProjectsPage = () => {
       const refreshToken = localStorage.getItem('dpwh_rcmed_refresh');
       if (!refreshToken) return null;
 
-      const response = await fetch(`${API_URL}/auth/token/refresh/`, {
+      const response = await fetch(`${API_URL}/auth/refresh/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh: refreshToken })
