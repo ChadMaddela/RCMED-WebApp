@@ -1,11 +1,11 @@
 Django==4.2.7
 django-extensions==3.2.3
-djangorestframework==3.14.0
-djangorestframework-simplejwt==5.3.0
-django-cors-headers==4.3.0
-psycopg2-binary==2.9.10
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+psycopg2-binary==2.9.13
 python-decouple==3.8
-supabase==2.0.0
+supabase==2.34.1
 
 # Production deployment -- dj-database-url parses DATABASE_URL (used by
 # settings.py but was previously undeclared here), gunicorn is the WSGI
@@ -13,29 +13,29 @@ supabase==2.0.0
 # a separate web server/CDN.
 dj-database-url==2.3.0
 gunicorn==23.0.0
-whitenoise==6.8.2
+whitenoise==6.12.0
 
 # AI / computer vision -- required by ai/yolov11_inference.py, ai/yolov8seg_inference.py,
 # and video frame extraction (ProjectViewSet.upload_files). Previously installed in the
 # venv but undeclared here, so a fresh install would silently miss them.
-ultralytics==8.4.51
+ultralytics==8.4.215
 opencv-python-headless==4.13.0.92
 pillow==12.2.0
 
 # Report generation (ReportViewSet) -- Excel and PDF export formats.
 openpyxl==3.1.5
-reportlab==5.0.0
+reportlab==5.1.0
 
 # Archive extraction (ProjectViewSet.upload_files) -- zip works out of the
 # box via the stdlib, but .rar support additionally requires an external
 # 'unrar' (or 'unar'/'bsdtar') command-line tool installed on the server;
 # without it, .rar uploads are skipped with a clear error instead of
 # crashing (see the RarCannotExec handling in views.py).
-rarfile==4.2
+rarfile==4.5
 
 # Background task queue -- upload ingestion (video frame extraction, archive
 # extraction) and AI inference now run in Celery workers instead of blocking
 # the request, so large batches/videos don't time out the browser. Redis is
 # both the task broker and the result backend (see dpwh_rcmed/celery.py).
-celery==5.4.0
+celery==5.7.0
 redis==5.0.1
