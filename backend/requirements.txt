@@ -38,4 +38,4 @@ rarfile==4.2
 # the request, so large batches/videos don't time out the browser. Redis is
 # both the task broker and the result backend (see dpwh_rcmed/celery.py).
 celery==5.4.0
-redis==5.0.1
+redis==8.1.0
