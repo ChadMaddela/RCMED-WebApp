@@ -35,12 +35,16 @@ services:
   web:
     # Built and pushed from a real machine, not the VM: a webpack production
     # build OOMs on e2-micro's 1GB RAM even with source maps disabled (tested
-    # -- ran 38 minutes then still failed). To rebuild after a frontend change:
-    #   docker build -t s4enc0d3r/rcmed-web:latest ./frontend
-    #     --build-arg REACT_APP_SUPABASE_URL=... --build-arg REACT_APP_SUPABASE_ANON_KEY=...
-    #   docker push s4enc0d3r/rcmed-web:latest
-    # then on the VM: docker compose pull web && docker compose up -d
-    image: s4enc0d3r/rcmed-web:latest
+    # -- ran 38 minutes then still failed).
+    #
+    # Tagged with the git commit it was built from (not :latest), so the VM
+    # runs exactly that commit's frontend and a deploy is reproducible. To
+    # rebuild after a frontend change, from a clean checkout of the commit:
+    #   docker build -t s4enc0d3r/rcmed-web:<short-sha> ./frontend
+    #   docker push s4enc0d3r/rcmed-web:<short-sha>
+    # update the tag below, commit, then on the VM:
+    #   git pull && docker compose pull web && docker compose up -d
+    image: s4enc0d3r/rcmed-web:f8ce824
     restart: unless-stopped
     environment:
       CADDY_HOSTNAME: ${CADDY_HOSTNAME}
