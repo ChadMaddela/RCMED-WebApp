@@ -77,6 +77,13 @@ jobs:
         with:
           node-version: "20" # matches frontend/Dockerfile
 
+      # The Docker build runs `npm ci` on Node 20's npm, which rejects a
+      # lockfile written by a newer npm if they disagree (this broke a
+      # frontend image build once). Catch that here instead of at deploy.
+      - name: Check lockfile is in sync for npm ci
+        working-directory: frontend
+        run: npm ci --dry-run --ignore-scripts --no-audit --no-fund
+
       # npm audit only needs the lockfile, not node_modules.
       - name: Audit production dependencies
         working-directory: frontend
