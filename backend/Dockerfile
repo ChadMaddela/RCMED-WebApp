@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 # libgl1/libglib2.0-0: required by opencv-python-headless at import time.
 # unar: external binary rarfile falls back to for .rar archive uploads (see
