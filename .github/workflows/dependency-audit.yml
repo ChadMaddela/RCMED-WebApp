@@ -1,0 +1,104 @@
+# Checks the pinned dependencies against public vulnerability databases.
+#
+# Runs on every push/PR that touches a dependency file (including the PRs
+# Dependabot opens), every Monday on a schedule (new CVEs get published
+# against versions that haven't changed), and on demand from the Actions tab.
+#
+# Results are written to each run's summary page. A job fails when:
+#   - backend: any known vulnerability in backend/requirements.txt
+#   - frontend: any CRITICAL vulnerability in production npm dependencies.
+#     High/moderate findings are reported but don't fail the run yet, because
+#     most of them come from react-scripts 5's build toolchain, which has no
+#     fixed release -- clearing those needs a move off react-scripts.
+name: Dependency audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/requirements.txt"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  pull_request:
+    paths:
+      - "backend/requirements.txt"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  schedule:
+    - cron: "0 1 * * 1" # Mondays 01:00 UTC (09:00 Asia/Manila)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Python (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11" # matches backend/Dockerfile
+
+      - name: Install pip-audit
+        run: python -m pip install --upgrade pip-audit
+
+      # --no-deps --disable-pip: audit the exact pins in requirements.txt
+      # without resolving/installing them. A full resolve would pull in torch
+      # (several GB) via ultralytics just to run an audit.
+      - name: Audit backend/requirements.txt
+        working-directory: backend
+        run: |
+          set +e
+          pip-audit -r requirements.txt --no-deps --disable-pip --desc off --format markdown > audit.md
+          status=$?
+          set -e
+          {
+            echo "## Backend (pip-audit)"
+            if [ $status -eq 0 ]; then
+              echo "No known vulnerabilities in backend/requirements.txt."
+            else
+              cat audit.md
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+  frontend:
+    name: npm (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20" # matches frontend/Dockerfile
+
+      # npm audit only needs the lockfile, not node_modules.
+      - name: Audit production dependencies
+        working-directory: frontend
+        run: |
+          set +e
+          npm audit --omit=dev --json > audit.json
+          set -e
+          node - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          const r = require('./audit.json');
+          const m = r.metadata?.vulnerabilities || {};
+          console.log('## Frontend (npm audit, production deps)');
+          console.log(`critical: ${m.critical || 0} | high: ${m.high || 0} | moderate: ${m.moderate || 0} | low: ${m.low || 0}`);
+          console.log('');
+          console.log('| Package | Severity | Direct | Fix |');
+          console.log('|---|---|---|---|');
+          const order = { critical: 0, high: 1, moderate: 2, low: 3, info: 4 };
+          Object.values(r.vulnerabilities || {})
+            .sort((a, b) => order[a.severity] - order[b.severity])
+            .forEach(v => {
+              const fix = v.fixAvailable === true ? 'npm audit fix'
+                : v.fixAvailable ? `breaking: ${v.fixAvailable.name}@${v.fixAvailable.version}` : 'none';
+              console.log(`| ${v.name} | ${v.severity} | ${v.isDirect ? 'yes' : 'no'} | ${fix} |`);
+            });
+          EOF
+          npm audit --omit=dev --audit-level=critical

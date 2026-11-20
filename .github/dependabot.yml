@@ -1,0 +1,59 @@
+# Dependabot: checks every Monday for newer versions of the project's
+# dependencies and opens a pull request for each update it finds. Merging the
+# PR is the update -- nothing changes until someone reviews and merges it.
+#
+# Minor/patch bumps are grouped into one PR per ecosystem to keep the noise
+# down; major-version bumps (e.g. Django 4.2 -> 5.2) get their own PR each,
+# since those are the ones that can break things and need real testing.
+#
+# Security fixes are separate from this schedule: with "Dependabot security
+# updates" enabled in the repo's Settings -> Code security, GitHub opens a PR
+# as soon as a vulnerability is published for a pinned version.
+version: 2
+updates:
+  # Backend Python packages (backend/requirements.txt)
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Asia/Manila"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "backend"]
+    groups:
+      python-minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Frontend npm packages (frontend/package.json + package-lock.json)
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Asia/Manila"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "frontend"]
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Base images in backend/Dockerfile and frontend/Dockerfile
+  - package-ecosystem: "docker"
+    directories: ["/backend", "/frontend"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Asia/Manila"
+    labels: ["dependencies", "docker"]
+
+  # Versions of the actions used in .github/workflows/
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Asia/Manila"
+    labels: ["dependencies", "ci"]
+    groups:
+      github-actions:
+        patterns: ["*"]
