@@ -56,6 +56,10 @@ INSTALLED_APPS = [
     # Third party dependencies
     'rest_framework',
     'rest_framework_simplejwt',
+    # Required for RefreshToken.blacklist() in logout_user -- without it the
+    # method doesn't exist, every logout 400s, and refresh tokens stay valid
+    # for their full lifetime after the user logs out.
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     
     # Local core applications
@@ -158,6 +162,12 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Pinned explicitly: this was never set, so it ran on Django 4.2's default of
+# False. Django 5.0 flipped the default to True, which would silently change
+# how every timestamp is stored and serialized. Moving to True (with
+# TIME_ZONE = 'Asia/Manila') is worth doing, but as its own tested change.
+USE_TZ = False
 
 # Deployed behind Caddy's reverse proxy, which terminates TLS and forwards
 # the original scheme via this header -- without it Django thinks every

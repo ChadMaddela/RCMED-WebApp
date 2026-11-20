@@ -11,6 +11,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.tokens import default_token_generator
@@ -126,8 +127,9 @@ def logout_user(request):
             token.blacklist()
             return Response({'success': True, 'message': 'Logged out successfully'}, status=status.HTTP_200_OK)
         return Response({'success': False, 'error': 'Refresh token required'}, status=status.HTTP_400_BAD_REQUEST)
-    except Exception as e:
-        return Response({'success': False, 'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    except TokenError:
+        # Already expired/blacklisted/malformed -- nothing left to revoke.
+        return Response({'success': False, 'error': 'Invalid or expired refresh token'}, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['GET'])
@@ -312,10 +314,31 @@ class DeleteProjectMediaView(APIView):
 # EXTRACTION AND STANDARD LAYER CONTROLLERS
 # ==========================================================================
 
+class IsAdminRoleOrReadOnly(permissions.BasePermission):
+    """
+    Any authenticated user may read; only role == 'admin' may create, edit or
+    delete. Matches how project/media/report deletion is already admin-only.
+    """
+    message = 'Admin access required to modify damage records.'
+
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return request.user.role == 'admin'
+
+
 class RoadDamageViewSet(viewsets.ModelViewSet):
+    """
+    Damage records are created by the AI pipeline (media_processing, via the
+    ORM, not this API) -- the frontend only reads them. Writes through the
+    API are therefore admin-only, so a regular account can't edit or delete
+    detections that other users' reports depend on.
+    """
     queryset = RoadDamage.objects.all()
     serializer_class = RoadDamageSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminRoleOrReadOnly]
 
     def get_queryset(self):
         queryset = RoadDamage.objects.all()

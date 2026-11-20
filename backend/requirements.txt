@@ -1,11 +1,15 @@
-Django==4.2.7
-django-extensions==3.2.3
-djangorestframework==3.14.0
-djangorestframework-simplejwt==5.3.0
-django-cors-headers==4.3.0
-psycopg2-binary==2.9.10
+# Django 5.2 is the current LTS (security support until April 2028); 4.2 went
+# end-of-life in April 2026. See USE_TZ in settings.py before moving to 6.x.
+Django==5.2.19
+django-extensions==4.1
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+psycopg2-binary==2.9.13
 python-decouple==3.8
-supabase==2.0.0
+# 2.0.0 rejected the new-format sb_secret_/sb_publishable_ API keys
+# ("Invalid API key") that new Supabase projects issue instead of JWTs.
+supabase==2.34.1
 
 # Production deployment -- dj-database-url parses DATABASE_URL (used by
 # settings.py but was previously undeclared here), gunicorn is the WSGI
@@ -13,14 +17,14 @@ supabase==2.0.0
 # a separate web server/CDN.
 dj-database-url==2.3.0
 gunicorn==23.0.0
-whitenoise==6.8.2
+whitenoise==6.12.0
 
 # AI / computer vision -- required by ai/yolov11_inference.py, ai/yolov8seg_inference.py,
 # and video frame extraction (ProjectViewSet.upload_files). Previously installed in the
 # venv but undeclared here, so a fresh install would silently miss them.
 ultralytics==8.4.51
 opencv-python-headless==4.13.0.92
-pillow==12.2.0
+pillow==13.0.0
 
 # Report generation (ReportViewSet) -- Excel and PDF export formats.
 openpyxl==3.1.5
