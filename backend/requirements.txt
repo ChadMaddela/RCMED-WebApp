@@ -19,7 +19,7 @@ whitenoise==6.8.2
 # and video frame extraction (ProjectViewSet.upload_files). Previously installed in the
 # venv but undeclared here, so a fresh install would silently miss them.
 ultralytics==8.4.51
-opencv-python-headless==4.13.0.92
+opencv-python-headless==5.0.0.93
 pillow==12.2.0
 
 # Report generation (ReportViewSet) -- Excel and PDF export formats.
