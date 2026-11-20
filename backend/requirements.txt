@@ -15,7 +15,7 @@ supabase==2.34.1
 # settings.py but was previously undeclared here), gunicorn is the WSGI
 # server, whitenoise serves static files (admin, DRF browsable API) without
 # a separate web server/CDN.
-dj-database-url==2.3.0
+dj-database-url==3.1.2
 gunicorn==23.0.0
 whitenoise==6.12.0
 
