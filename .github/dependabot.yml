@@ -23,6 +23,18 @@ updates:
     groups:
       python-minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Stay on the 5.2 LTS line (supported to Apr 2028); 6.x is a separate
+      # planned migration (USE_TZ etc.), not a routine bump.
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major"]
+      # Celery 5.4's kombu caps the redis client below 6.
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major"]
+      # Must match the cv2 build ultralytics expects; majors need testing
+      # against the YOLO inference pipeline first.
+      - dependency-name: "opencv-python-headless"
+        update-types: ["version-update:semver-major"]
 
   # Frontend npm packages (frontend/package.json + package-lock.json)
   - package-ecosystem: "npm"
@@ -36,6 +48,10 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # v3+ removed getCLS/getFID/... that CRA's reportWebVitals.js calls.
+      - dependency-name: "web-vitals"
+        update-types: ["version-update:semver-major"]
 
   # Base images in backend/Dockerfile and frontend/Dockerfile
   - package-ecosystem: "docker"
@@ -45,6 +61,17 @@ updates:
       day: "monday"
       timezone: "Asia/Manila"
     labels: ["dependencies", "docker"]
+    ignore:
+      # Python version is tied to the PyTorch CPU wheels the backend
+      # Dockerfile installs and to ultralytics support -- change it
+      # deliberately, not via a routine bump. ("3.11" -> "3.15" counts as a
+      # minor update to Dependabot, so both minor and major are ignored.)
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Node only builds the frontend; react-scripts 5 isn't tested on newer
+      # majors. Bump alongside a move off react-scripts.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   # Versions of the actions used in .github/workflows/
   - package-ecosystem: "github-actions"
