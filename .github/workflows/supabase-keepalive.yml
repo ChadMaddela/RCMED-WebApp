@@ -1,0 +1,33 @@
+name: Supabase Keepalive
+
+# Supabase pauses a free-tier project after 7 days without database activity.
+# The VM cron (keepalive-supabase.sh) only runs while the GCP VM is up, so this
+# workflow pings the database from GitHub every day as well.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # daily 03:00 UTC (11:00 PH time)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the database through the REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          # A real table query counts as DB activity (hitting /auth/v1/health does not).
+          # Output is discarded so no row data ends up in the Actions log.
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            "${SUPABASE_URL%/}/rest/v1/users?select=id&limit=1" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY")
+          echo "Supabase responded HTTP $status"
+          test "$status" = "200"
