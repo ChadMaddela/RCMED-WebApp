@@ -2,11 +2,13 @@ name: Supabase Keepalive
 
 # Supabase pauses a free-tier project after 7 days without database activity.
 # The VM cron (keepalive-supabase.sh) only runs while the GCP VM is up, so this
-# workflow pings the database from GitHub every day as well.
+# workflow pings the database from GitHub every 3 days as well.
 
 on:
   schedule:
-    - cron: "0 3 * * *" # daily 03:00 UTC (11:00 PH time)
+    # 03:00 UTC (11:00 PH time) on days 1, 4, 7, ... of each month. The count
+    # restarts each month, so the gap is sometimes shorter but never over 3 days.
+    - cron: "0 3 */3 * *"
   workflow_dispatch: {}
 
 permissions:
